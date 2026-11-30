@@ -1,9 +1,10 @@
-import {store} from "../app/store.js?v=20261130e";
-import {FORMATS,fmtById} from "../app/formats.js?v=20261130e";
-import {I} from "../app/icons.js?v=20261130e";
-import {esc,toast,modal,openMenu} from "../app/ui.js?v=20261130e";
-import {db} from "../app/db.js?v=20261130e";
-import {buildSkeleton,buildBlank} from "../studio/skeleton.js?v=20261130e";
+import {store} from "../app/store.js?v=20261130f";
+import {FORMATS,fmtById} from "../app/formats.js?v=20261130f";
+import {I} from "../app/icons.js?v=20261130f";
+import {esc,toast,modal,openMenu} from "../app/ui.js?v=20261130f";
+import {db} from "../app/db.js?v=20261130f";
+import {buildSkeleton,buildBlank} from "../studio/skeleton.js?v=20261130f";
+import {seedStories,IDEAS} from "../studio/storyTemplates.js?v=20261130f";
 export function mountTemplates(root){
   const S={ty:"",ca:"",fm:""};
   const opt=(arr,sel,all)=>`<option value="">${all}</option>`+arr.map(x=>`<option value="${x.id}"${x.id===sel?" selected":""}>${esc(x.name)}</option>`).join("");
@@ -16,7 +17,7 @@ export function mountTemplates(root){
 <select class="select" id="f-ty" aria-label="Tipo de contenido">${opt(store.types,S.ty,"Todos los tipos")}</select>
 <select class="select" id="f-ca" aria-label="Categoría">${opt(store.cats,S.ca,"Todas las categorías")}</select>
 <select class="select" id="f-fm" aria-label="Formato"><option value="">Todos los formatos</option>${FORMATS.map(f=>`<option value="${f.id}"${f.id===S.fm?" selected":""}>${esc(f.label)}</option>`).join("")}</select>
-<button class="btn btn--accent" data-new>${I.plus}Nueva plantilla</button></div>
+<button class="btn" data-seed title="Crea o actualiza las 21 plantillas de historias 9:16">Plantillas de historias</button><button class="btn btn--accent" data-new>${I.plus}Nueva plantilla</button></div>
 <p class="hint">Cada combinación de tipo de contenido, categoría y formato puede tener su propia plantilla. La marcada con ★ es la predeterminada al crear publicaciones. Editar una plantilla no cambia las publicaciones ya creadas.</p>
 ${[...groups.entries()].map(([k,arr])=>{const [ty,ca]=k.split("|");return `<section class="tg"><h2 class="tg__h">${esc(store.typeName(ty)||"Sin tipo")} <span>·</span> ${esc(store.catName(ca)||"Sin categoría")}</h2><div class="tgrid">${arr.map(card).join("")}</div></section>`}).join("")||'<div class="empty">Aún no hay plantillas. Crea una nueva, o abre una publicación y usa «Guardar como plantilla».</div>'}</div>`;
   }
@@ -39,6 +40,7 @@ ${t?`<p class="hint">Formato: ${esc(fmtById(t.format).label)} (no se puede cambi
   root.addEventListener("click",e=>{
     const t=e.target;
     if(t.closest("[data-new]")){classify(null,"Nueva plantilla");return}
+    if(t.closest("[data-seed]")){modal("Plantillas de historias",`<p>Se crearán (o actualizarán si ya existen) ${IDEAS.length} tipos «Historia 01…21» y su plantilla de historia 9:16 cada uno. No toca nada más.</p>`,{ok:"Crear",onOk:async()=>{const w=toast("Creando plantillas…",{ms:600000});try{const r=await seedStories((i,n,nm)=>{const el=document.querySelector(".toast");if(el)el.textContent=`Creando ${i}/${n}: ${nm}`});w.close();toast(`Listo: ${r.made} nuevas, ${r.upd} actualizadas`)}catch(e){w.close();throw e}}});return}
     const el=t.closest(".tcard");if(!el)return;const tp=store.tpl(el.dataset.id);if(!tp)return;
     if(t.closest("[data-edit]")){location.hash=`#/plantilla/${tp.id}`;return}
     if(t.closest("[data-prev]")){const f=fmtById(tp.format);modal(tp.name,`<div class="prev"><img src="${esc(tp.thumb_url||"")}" alt="Vista previa" style="aspect-ratio:${f.w}/${f.h}"></div>`,{ok:"Editar",onOk:()=>{location.hash=`#/plantilla/${tp.id}`}});return}

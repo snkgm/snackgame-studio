@@ -1,11 +1,11 @@
-import {getPfx,setPfx,applyPfx} from "./photofx.js?v=20261130e";
-import {StaticCanvas,Canvas,Rect,Circle,Ellipse,Triangle,Polygon,Line,FabricObject,Textbox,FabricImage,Point,Shadow,controlsUtils,filters as FX} from "../../vendor/fabric.min.mjs?v=20261130e";
-import {bgDataUrl,bgColors,BG_DEFAULT,gradDataUrl} from "../img/background.js?v=20261130e";
-import {loadSnap,snapMove,snapResize} from "./snap.js?v=20261130e";
-import {renderOverlay,overlayById} from "../img/overlays.js?v=20261130e";
-import {renderBgFx,fxActive,renderFloorShadow,FLOOR_DEFAULT} from "../img/fx.js?v=20261130e";
-import {contrastText,shade,lumOf,rgbToHex} from "../img/color.js?v=20261130e";
-import {autoFit} from "./textfx.js?v=20261130e";
+import {getPfx,setPfx,applyPfx} from "./photofx.js?v=20261130f";
+import {StaticCanvas,Canvas,Rect,Circle,Ellipse,Triangle,Polygon,Line,FabricObject,Textbox,FabricImage,Point,Shadow,controlsUtils,filters as FX} from "../../vendor/fabric.min.mjs?v=20261130f";
+import {bgDataUrl,bgColors,BG_DEFAULT,gradDataUrl} from "../img/background.js?v=20261130f";
+import {loadSnap,snapMove,snapResize} from "./snap.js?v=20261130f";
+import {renderOverlay,overlayById} from "../img/overlays.js?v=20261130f";
+import {renderBgFx,fxActive,renderFloorShadow,FLOOR_DEFAULT} from "../img/fx.js?v=20261130f";
+import {contrastText,shade,lumOf,rgbToHex} from "../img/color.js?v=20261130f";
+import {autoFit} from "./textfx.js?v=20261130f";
 const _tid=Textbox.prototype.initDimensions;
 Textbox.prototype.initDimensions=function(){_tid.call(this);if(this.boxH&&this.boxH>this.height)this.height=this.boxH};
 const PROPS=["pfx","boxH","name","locked","role","field","pattern","rule","orig","gen","caps","capsRaw","afit","afmax","afw","globalCompositeOperation"];
@@ -113,6 +113,12 @@ export class Editor{
     const p={web:"snackgame.es",...this.product};
     this.canvas.getObjects().forEach(o=>{
       if(!o.field||o.type.toLowerCase()!=="textbox")return;
+      const pat=o.pattern||"{valor}";
+      if(/\{(?!valor\})\w+\}/.test(pat)){
+        const g=k=>((p[k]??"")+"").trim(),keys=[...pat.matchAll(/\{(\w+)\}/g)].map(m=>m[1]),all=keys.every(k=>g(k)),R=o.rule||{};
+        const fill=(t,lab)=>t.replace(/\{(\w+)\}/g,(m,k)=>g(k)||(lab?FIELDS[k]||"":""));
+        let t=all?fill(pat):(this.tplMode?fill(pat,true):(R.alt?fill(R.alt):""));if(R.upper||o.caps)t=t.toUpperCase();o.set("text",t);return;
+      }
       const v=(p[o.field]??"").toString().trim();
       const R=o.rule||{};let vv=v;if(R.chars>0&&vv.length>R.chars)vv=vv.slice(0,R.chars-1).trimEnd()+"…";
       let t=vv?(o.pattern||"{valor}").replace("{valor}",vv):(this.tplMode?FIELDS[o.field]||"":(R.empty==="alt"?R.alt||"":""));if(R.upper||o.caps)t=t.toUpperCase();o.set("text",t);

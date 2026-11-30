@@ -1,7 +1,7 @@
-import {auth} from "../app/auth.js?v=20261130e";
-import {db} from "../app/db.js?v=20261130e";
-import {runItem} from "./pipeline.js?v=20261130e";
-import {Fatal} from "./gallery.js?v=20261130e";
+import {auth} from "../app/auth.js?v=20261130f";
+import {db} from "../app/db.js?v=20261130f";
+import {runItem} from "./pipeline.js?v=20261130f";
+import {Fatal} from "./gallery.js?v=20261130f";
 const rpc=async(fn,b={})=>{const r=await fetch(db.REST+"rpc/"+fn,{method:"POST",headers:db.H,body:JSON.stringify(b)});if(!r.ok)throw new Error(fn+" "+r.status);return r.json()};
 const patch=(id,p)=>db.update("campaign_items",id,p);
 async function closeIfDone(cid){
