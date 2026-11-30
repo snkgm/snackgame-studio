@@ -1,8 +1,8 @@
-import {withHeadless} from "./headless.js?v=20261127j";
-import {fmtById} from "../app/formats.js?v=20261127j";
-import {BG_DEFAULT} from "../img/background.js?v=20261127j";
-import {FLOOR_DEFAULT} from "../img/fx.js?v=20261127j";
-import {logoUrl} from "../app/brand.js?v=20261127j";
+import {withHeadless} from "./headless.js?v=20261130a";
+import {fmtById} from "../app/formats.js?v=20261130a";
+import {BG_DEFAULT} from "../img/background.js?v=20261130a";
+import {FLOOR_DEFAULT} from "../img/fx.js?v=20261130a";
+import {logoUrl} from "../app/brand.js?v=20261130a";
 const R=(o,rule)=>{o.set("rule",rule);return o};
 export function safeOf(fmt,cfg){return {...fmtById(fmt).safe,...((cfg&&cfg.safe)||{})}}
 async function slideContent(ed,kind,f,s,names){
@@ -34,7 +34,7 @@ export async function buildSkeleton(fmtId,names={}){
     ed.palette=["#3b2f8f","#8f2f6a","#ffb400"];
     const plan=fmt.slides?[["cover",PROD[fmtId]],["detail",{...PROD[fmtId],maxW:.9,maxH:.5,cy:.5}],["cta",null]]:[["main",PROD[fmtId]]];
     for(let i=0;i<plan.length;i++){
-      if(i>0){ed.slides[ed.cur]=ed.canvas.toObject(["name","locked","role","field","pattern","rule","orig"]);ed.slides.push({version:"6",objects:[]});await ed.gotoSlideRaw(i)}
+      if(i>0){ed.slides[ed.cur]=ed.canvas.toObject(["name","locked","role","field","pattern","rule","orig","caps","capsRaw"]);ed.slides.push({version:"6",objects:[]});await ed.gotoSlideRaw(i)}
       await ed.applyBg();
       await slideContent(ed,plan[i][0],f,s,names);
       if(plan[i][1]){

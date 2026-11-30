@@ -1,9 +1,9 @@
-import {store} from "../app/store.js?v=20261127j";
-import {FORMATS,fmtById} from "../app/formats.js?v=20261127j";
-import {I} from "../app/icons.js?v=20261127j";
-import {esc,toast,modal,openMenu} from "../app/ui.js?v=20261127j";
-import {db} from "../app/db.js?v=20261127j";
-import {buildSkeleton,buildBlank} from "../studio/skeleton.js?v=20261127j";
+import {store} from "../app/store.js?v=20261130a";
+import {FORMATS,fmtById} from "../app/formats.js?v=20261130a";
+import {I} from "../app/icons.js?v=20261130a";
+import {esc,toast,modal,openMenu} from "../app/ui.js?v=20261130a";
+import {db} from "../app/db.js?v=20261130a";
+import {buildSkeleton,buildBlank} from "../studio/skeleton.js?v=20261130a";
 export function mountTemplates(root){
   const S={ty:"",ca:"",fm:""};
   const opt=(arr,sel,all)=>`<option value="">${all}</option>`+arr.map(x=>`<option value="${x.id}"${x.id===sel?" selected":""}>${esc(x.name)}</option>`).join("");

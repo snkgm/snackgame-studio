@@ -1,19 +1,20 @@
-import {I} from "../app/icons.js?v=20261127j";
-import {esc} from "../app/ui.js?v=20261127j";
-import {FONTS,loadFont} from "../app/fonts.js?v=20261127j";
-import {FORMATS} from "../app/formats.js?v=20261127j";
-import {safeOf} from "../studio/skeleton.js?v=20261127j";
-import {mountBgPanel} from "./bgpanel.js?v=20261127j";
-import {applyProductImage,openProductPicker} from "./product.js?v=20261127j";
-import {toast} from "../app/ui.js?v=20261127j";
-import {mattingDefaults} from "../img/matting.js?v=20261127j";
-import {store} from "../app/store.js?v=20261127j";
-import {FIELDS,BLENDS} from "./editor.js?v=20261127j";
-import {enhance} from "./accordion.js?v=20261127j";
-import {saveSnap} from "./snap.js?v=20261127j";
-import {TEXT_STYLES,restyle} from "./textstyles.js?v=20261127j";
-import {PF_PRESETS,CATS,getPfx,setPfx,undoPfx,resetCat,resetAll,applyPreset,applyPfx} from "./photofx.js?v=20261127j";
-import {Shadow} from "../../vendor/fabric.min.mjs?v=20261127j";
+import {toggleCaps,toggleNoFill,isClear} from "./textfx.js?v=20261130a";
+import {I} from "../app/icons.js?v=20261130a";
+import {esc} from "../app/ui.js?v=20261130a";
+import {FONTS,loadFont} from "../app/fonts.js?v=20261130a";
+import {FORMATS} from "../app/formats.js?v=20261130a";
+import {safeOf} from "../studio/skeleton.js?v=20261130a";
+import {mountBgPanel} from "./bgpanel.js?v=20261130a";
+import {applyProductImage,openProductPicker} from "./product.js?v=20261130a";
+import {toast} from "../app/ui.js?v=20261130a";
+import {mattingDefaults} from "../img/matting.js?v=20261130a";
+import {store} from "../app/store.js?v=20261130a";
+import {FIELDS,BLENDS} from "./editor.js?v=20261130a";
+import {enhance} from "./accordion.js?v=20261130a";
+import {saveSnap} from "./snap.js?v=20261130a";
+import {TEXT_STYLES,restyle} from "./textstyles.js?v=20261130a";
+import {PF_PRESETS,CATS,getPfx,setPfx,undoPfx,resetCat,resetAll,applyPreset,applyPfx} from "./photofx.js?v=20261130a";
+import {Shadow} from "../../vendor/fabric.min.mjs?v=20261130a";
 const num=(k,l,extra="")=>`<div class="field"><label for="i-${k}">${l}</label><input class="input" type="number" id="i-${k}" data-k="${k}" ${extra}></div>`;
 const rng=(k,l,min,max,step=1)=>`<div class="field"><label for="i-${k}">${l}</label><input type="range" id="i-${k}" data-k="${k}" min="${min}" max="${max}" step="${step}"></div>`;
 const rnum=(k,l,pct)=>`<div class="field"><label for="r-${k}">${l}</label><input class="input" type="number" id="r-${k}" data-r="${k}"${pct?" data-pct":""} step="${pct?1:"any"}"></div>`;
@@ -34,10 +35,10 @@ function textPanels(o){
   return {
    typo:`<div class="field"><label for="i-fontFamily">Fuente</label><select class="select" id="i-fontFamily" data-k="fontFamily">${FONTS.map(f=>`<option value="${f.family}">${f.family}</option>`).join("")}</select></div>
 <div class="field"><label for="i-fontWeight">Peso</label><select class="select" id="i-fontWeight" data-k="fontWeight">${fam.weights.map(w=>`<option value="${w}">${w}</option>`).join("")}</select></div>
-<div class="tgls">${tg("bold","Negrita",SV('<path d="M6 4h8a4 4 0 0 1 0 8H6zM6 12h9a4 4 0 0 1 0 8H6z"/>'))}${tg("italic","Cursiva",SV('<path d="M19 4h-9M14 20H5M15 4 9 20"/>'))}</div>
+<div class="tgls">${tg("bold","Negrita",SV('<path d="M6 4h8a4 4 0 0 1 0 8H6zM6 12h9a4 4 0 0 1 0 8H6z"/>'))}${tg("italic","Cursiva",SV('<path d="M19 4h-9M14 20H5M15 4 9 20"/>'))}${tg("caps","Mayúsculas",SV('<path d="M3 18 8 6l5 12M5 14h6M15 18V6h3.5a3 3 0 0 1 0 6H15M15 12h4a3 3 0 0 1 0 6h-4"/>'))}</div>
 <div class="field"><label>Estilos disponibles</label><div class="tsts">${TEXT_STYLES.map(t=>`<button type="button" class="btn btn--sm" data-tst="${t.id}">${t.name}</button>`).join("")}</div></div>`,
    dim:`<div class="row">${num("fontSize","Tamaño de fuente","min=8 max=600")}${num("charSpacing","Espaciado","step=10")}</div><div class="row"><div class="field"><label for="d-w">Anchura del cuadro</label><input class="input" type="number" id="d-w" data-k="w" min="24"></div><div class="field"><label for="d-h">Altura del cuadro</label><input class="input" type="number" id="d-h" data-k="h" min="0"></div></div>${rng("lineHeight","Interlineado",0.6,2.4,0.05)}<span class="hint">El cuadro cambia sin tocar el tamaño de la fuente. La altura nunca baja del texto: no se corta contenido.</span>`,
-   color:`${col("fill","Color del texto")}${rng("opacity","Opacidad",0,100)}<div class="field"><label>Colores guardados</label><div class="sws">${sw.map(c=>`<button type="button" class="sw" data-sw="${c}" style="background:${c}" title="${c}" aria-label="${c}"></button>`).join("")}<button type="button" class="sw sw--add" data-savecol title="Guardar el color actual" aria-label="Guardar el color actual">+</button></div></div>`,
+   color:`${col("fill","Color del texto")}<div class="field"><button type="button" class="btn btn--sm" data-nofill>Sin relleno (solo contorno)</button></div>${rng("opacity","Opacidad",0,100)}<div class="field"><label>Colores guardados</label><div class="sws">${sw.map(c=>`<button type="button" class="sw" data-sw="${c}" style="background:${c}" title="${c}" aria-label="${c}"></button>`).join("")}<button type="button" class="sw sw--add" data-savecol title="Guardar el color actual" aria-label="Guardar el color actual">+</button></div></div>`,
    align:`<div class="seg seg--icons" data-k="textAlign">${[["left",I["align-left"]],["center",I["align-center"]],["right",I["align-right"]],["justify",JU]].map(([v,i])=>`<button data-v="${v}" aria-label="${v}" title="${v}">${i}</button>`).join("")}</div>`,
    fx:`<label class="chk"><input type="checkbox" data-k="shadowOn"> Sombra</label><div class="row sh">${col("shColor","Color")}${num("shBlur","Difuminado","min=0 max=200")}</div><div class="row sh">${num("shX","Desp. X","")}${num("shY","Desp. Y","")}</div>
 <div class="row">${col("stroke","Contorno")}${num("strokeWidth","Grosor","min=0 max=40")}</div><div class="row">${col("bgc","Fondo del texto")}<div class="field"><label>&nbsp;</label><button type="button" class="btn btn--sm" data-bgoff>Quitar fondo</button></div></div>${rng("opacity","Opacidad",0,100)}<button type="button" class="btn btn--sm" data-reset="tstroke">Restablecer efectos</button>`,
@@ -52,7 +53,7 @@ function textHtml(o){
 <div class="field" id="pv"><label for="i-pval">Valor del dato</label><input class="input" id="i-pval" data-pv><span class="hint">Cambia el dato del producto: se actualiza en todas las capas que lo usan y en las listas automáticas.</span></div><div class="field" id="pat"><label for="i-pattern">Formato</label><input class="input" id="i-pattern" data-k="pattern" placeholder="{valor}"><span class="hint">Usa {valor}. Ej.: «Nº {valor}» o «{valor} €».</span></div>`)+
   `<div class="tpan" id="tpan" hidden>${Object.keys(P).map(k=>`<div class="tpan__b" data-tpn="${k}" hidden><div class="tpan__h">${TBN[k]}</div>${P[k]}</div>`).join("")}</div>`;
 }
-const shapeHtml=o=>sec("Reglas de plantilla",COLRULE)+(o.type.toLowerCase()==="line"?sec("Línea",`<div class="row">${col("stroke","Color")}${num("strokeWidth","Grosor","min=1 max=200")}</div>`):sec("Relleno",`<div class="row">${col("fill","Relleno")}${col("stroke","Contorno")}</div><div class="row">${num("strokeWidth","Grosor","min=0 max=80")}${o.type.toLowerCase()==="rect"?num("rx","Radio","min=0 max=600"):"<span></span>"}</div>`))+
+const shapeHtml=o=>sec("Reglas de plantilla",COLRULE)+(o.type.toLowerCase()==="line"?sec("Línea",`<div class="row">${col("stroke","Color")}${num("strokeWidth","Grosor","min=1 max=200")}</div>`):sec("Relleno",`<div class="row">${col("fill","Relleno")}${col("stroke","Contorno")}</div><div class="field"><button type="button" class="btn btn--sm" data-nofill>Sin relleno (transparente)</button></div><div class="row">${num("strokeWidth","Grosor","min=0 max=80")}${o.type.toLowerCase()==="rect"?num("rx","Radio","min=0 max=600"):"<span></span>"}</div>`))+
   sec("Sombra",`<label class="chk"><input type="checkbox" data-k="shadowOn"> Sombra</label><div class="row sh">${col("shColor","Color")}${num("shBlur","Difuminado","min=0 max=200")}</div><div class="row sh">${num("shX","Desp. X","")}${num("shY","Desp. Y","")}</div>`,"shadow");
 const productHtml=()=>sec("Opciones de imagen",`<div class="pcut"><button class="btn btn--sm" data-pact="remove">Quitar fondo</button><div class="field"><label for="m-tol">Umbral: <b id="m-tolv">${mattingDefaults.tol}</b></label><input type="range" id="m-tol" min="2" max="60" value="${mattingDefaults.tol}"></div><button class="btn btn--sm" data-pact="remove-ai" title="Recorte con IA, más lento (~40 s la primera vez). Útil si el fondo no es liso.">Quitar con IA</button><button class="btn btn--sm" data-pact="points" title="Coloca los vértices tú mismo (con detección automática de partida)">Quitar con puntos</button></div><span class="hint">Umbral (solo Quitar fondo): bajo protege cajas blancas, alto quita sombras y restos.</span><label class="chk"><input type="checkbox" id="m-holes"${mattingDefaults.holes?" checked":""}> Quitar huecos interiores (entre piernas, asas)</label><div class="row"><button class="btn btn--sm" data-pact="retol">Aplicar a esta imagen</button><button class="btn btn--sm" data-pact="tolglobal" title="Usa este umbral en todas las imágenes nuevas, también en las listas automáticas">Usar como general</button></div><button class="btn btn--sm" data-pact="orig">Restaurar original</button><button class="btn btn--sm" data-pact="change">Cambiar producto…</button>`)+sec("Colocación (regla de plantilla)",`<div class="row">${rnum("cx","Centro X %",1)}${rnum("cy","Centro Y %",1)}</div><div class="row">${rnum("maxW","Ancho máx. %",1)}${rnum("maxH","Alto máx. %",1)}</div><div class="row">${rnum("angle","Rotación inicial")}<label class="chk"><input type="checkbox" data-r="shadow"> Sombra auto</label></div><div class="row"><button class="btn btn--sm" data-pact="apply">Aplicar regla</button><button class="btn btn--sm" data-pact="capture">Usar posición actual</button></div>`);
 const FL=[["dx","Desplazamiento X",-600,600],["dy","Desplazamiento Y",-600,600],["z","Elevación (Z) · negativo = detrás de la caja",-600,600],["opacity","Opacidad",0,100],["blur","Difuminación",0,200],["spread","Expansión / contracción",-100,200],["size","Tamaño %",30,250],["angle","Ángulo de proyección",0,180],["intensity","Intensidad",0,100],["soft","Suavidad",0,100],["persp","Perspectiva (aplanado)",0,100],["skew","Inclinación de perspectiva",-100,100],["vscale","Altura de la sombra %",20,300]];
@@ -166,12 +167,13 @@ export function mountInspector(root,ed,onFormat,getFmt=()=>FORMATS[0],afterProdu
     if(!pan)return;pan.hidden=!tp||!show;
     pan.querySelectorAll("[data-tpn]").forEach(b=>b.hidden=b.dataset.tpn!==tp);
     if(tp&&show&&ttb){const tr=ttb.getBoundingClientRect(),bt=ttb.querySelector(`[data-tp="${tp}"]`).getBoundingClientRect();pan.style.left=(tr.right+8)+"px";pan.style.top=Math.max(8,Math.min(bt.top,innerHeight-pan.offsetHeight-8))+"px"}
-    if(o&&isText(o)){root.querySelectorAll("[data-tg]").forEach(b=>{const on=b.dataset.tg==="bold"?+o.fontWeight>=700:o.fontStyle==="italic";b.classList.toggle("is-on",on);b.setAttribute("aria-pressed",String(on))})}
+    if(o&&isText(o)){root.querySelectorAll("[data-tg]").forEach(b=>{const on=b.dataset.tg==="bold"?+o.fontWeight>=700:b.dataset.tg==="caps"?!!o.caps:o.fontStyle==="italic";b.classList.toggle("is-on",on);b.setAttribute("aria-pressed",String(on))})}
   }
+  root.addEventListener("click",e=>{const nf=e.target.closest("[data-nofill]");const o=ed.active;if(!nf||!o)return;toggleNoFill(o);o.dirty=true;o.initDimensions?.();ed.canvas.requestRenderAll();ed.commit();key="";render()});
   root.addEventListener("click",async e=>{
     const o=ed.active;if(!o||!isText(o))return;
     const g=e.target.closest("[data-tg]");
-    if(g){if(g.dataset.tg==="italic")o.set("fontStyle",o.fontStyle==="italic"?"normal":"italic");else{const ws=(FONTS.find(f=>f.family===o.fontFamily)||FONTS[0]).weights,w=+o.fontWeight>=700?(ws.find(x=>x<=500)||ws[0]):(ws.includes(700)?700:ws[ws.length-1]);o.set("fontWeight",w);await loadFont(o.fontFamily,w)}
+    if(g){if(g.dataset.tg==="caps")toggleCaps(o);else if(g.dataset.tg==="italic")o.set("fontStyle",o.fontStyle==="italic"?"normal":"italic");else{const ws=(FONTS.find(f=>f.family===o.fontFamily)||FONTS[0]).weights,w=+o.fontWeight>=700?(ws.find(x=>x<=500)||ws[0]):(ws.includes(700)?700:ws[ws.length-1]);o.set("fontWeight",w);await loadFont(o.fontFamily,w)}
       o.initDimensions();o.setCoords();ed.canvas.requestRenderAll();ed.commit();key="";render();return}
     const ts=e.target.closest("[data-tst]");if(ts){await restyle(ed,o,TEXT_STYLES.find(x=>x.id===ts.dataset.tst));key="";render();return}
     const sw=e.target.closest("[data-sw]");if(sw){o.set("fill",sw.dataset.sw);ed.canvas.requestRenderAll();ed.commit();sync();return}

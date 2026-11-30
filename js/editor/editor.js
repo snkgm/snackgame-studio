@@ -1,13 +1,13 @@
-import {getPfx,setPfx,applyPfx} from "./photofx.js?v=20261127j";
-import {StaticCanvas,Canvas,Rect,Circle,Ellipse,Triangle,Polygon,Line,FabricObject,Textbox,FabricImage,Point,Shadow,controlsUtils,filters as FX} from "../../vendor/fabric.min.mjs?v=20261127j";
-import {bgDataUrl,bgColors,BG_DEFAULT,gradDataUrl} from "../img/background.js?v=20261127j";
-import {loadSnap,snapMove,snapResize} from "./snap.js?v=20261127j";
-import {renderOverlay,overlayById} from "../img/overlays.js?v=20261127j";
-import {renderBgFx,fxActive,renderFloorShadow,FLOOR_DEFAULT} from "../img/fx.js?v=20261127j";
-import {contrastText,shade,lumOf,rgbToHex} from "../img/color.js?v=20261127j";
+import {getPfx,setPfx,applyPfx} from "./photofx.js?v=20261130a";
+import {StaticCanvas,Canvas,Rect,Circle,Ellipse,Triangle,Polygon,Line,FabricObject,Textbox,FabricImage,Point,Shadow,controlsUtils,filters as FX} from "../../vendor/fabric.min.mjs?v=20261130a";
+import {bgDataUrl,bgColors,BG_DEFAULT,gradDataUrl} from "../img/background.js?v=20261130a";
+import {loadSnap,snapMove,snapResize} from "./snap.js?v=20261130a";
+import {renderOverlay,overlayById} from "../img/overlays.js?v=20261130a";
+import {renderBgFx,fxActive,renderFloorShadow,FLOOR_DEFAULT} from "../img/fx.js?v=20261130a";
+import {contrastText,shade,lumOf,rgbToHex} from "../img/color.js?v=20261130a";
 const _tid=Textbox.prototype.initDimensions;
 Textbox.prototype.initDimensions=function(){_tid.call(this);if(this.boxH&&this.boxH>this.height)this.height=this.boxH};
-const PROPS=["pfx","boxH","name","locked","role","field","pattern","rule","orig","gen","globalCompositeOperation"];
+const PROPS=["pfx","boxH","name","locked","role","field","pattern","rule","orig","gen","caps","capsRaw","globalCompositeOperation"];
 const PLACE="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEAAAAALAAAAAABAAEAAAIA";
 export const BLENDS=[["source-over","Normal"],["multiply","Multiplicar"],["screen","Trama"],["lighter","Sumar (Add)"],["overlay","Superponer"],["soft-light","Luz suave"],["hard-light","Luz fuerte"],["darken","Oscurecer"],["lighten","Aclarar"],["color-dodge","Sobreexponer color"],["color-burn","Subexponer color"]];
 const _toObj=FabricImage.prototype.toObject;FabricImage.prototype.toObject=function(p){const j=_toObj.call(this,p);if(this.gen)j.src=PLACE;return j};
@@ -113,7 +113,7 @@ export class Editor{
       if(!o.field||o.type.toLowerCase()!=="textbox")return;
       const v=(p[o.field]??"").toString().trim();
       const R=o.rule||{};let vv=v;if(R.chars>0&&vv.length>R.chars)vv=vv.slice(0,R.chars-1).trimEnd()+"…";
-      let t=vv?(o.pattern||"{valor}").replace("{valor}",vv):(this.tplMode?FIELDS[o.field]||"":(R.empty==="alt"?R.alt||"":""));if(R.upper)t=t.toUpperCase();o.set("text",t);
+      let t=vv?(o.pattern||"{valor}").replace("{valor}",vv):(this.tplMode?FIELDS[o.field]||"":(R.empty==="alt"?R.alt||"":""));if(R.upper||o.caps)t=t.toUpperCase();o.set("text",t);
       if(!this.tplMode&&!v&&R.empty==="hide"){o.__eh=1;o.set("visible",false)}else if(o.__eh){o.__eh=0;o.set("visible",true)}
     });
     this.canvas.getObjects().forEach(o=>this.fitText(o));
