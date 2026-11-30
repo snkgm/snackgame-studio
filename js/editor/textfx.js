@@ -9,5 +9,6 @@ export function toggleNoFill(o){
   if(isClear(o.fill)){o.set("fill",o._fill||"#ffffff");return}
   if(typeof o.fill==="string")o._fill=o.fill;
   o.set("fill","transparent");
-  if(!(o.strokeWidth>0))o.set({strokeWidth:txt?4:6,stroke:o._fill&&o._fill!=="transparent"?o._fill:"#000000"});
+  const c=o._fill&&o._fill!=="transparent"?o._fill:"#000000";
+  if(txt)o.set({stroke:c,strokeWidth:Math.max(o.strokeWidth||0,4)});else if(!(o.strokeWidth>0))o.set({stroke:c,strokeWidth:6});
 }

@@ -1,6 +1,6 @@
-import {modal,toast,esc} from "../app/ui.js?v=20261130a";
-import {outline,simplify,polyToMask,trimCanvas,uploadCut} from "../img/matting.js?v=20261130a";
-import {applyProductImage} from "./product.js?v=20261130a";
+import {modal,toast,esc} from "../app/ui.js?v=20261130b";
+import {outline,simplify,polyToMask,trimCanvas,uploadCut} from "../img/matting.js?v=20261130b";
+import {applyProductImage} from "./product.js?v=20261130b";
 const load=u=>new Promise((res,rej)=>{const i=new Image();i.crossOrigin="anonymous";i.onload=()=>res(i);i.onerror=()=>rej(new Error("No se pudo cargar la imagen"));i.src=u});
 const BGS={checker:"Cuadros",dark:"Oscuro",white:"Blanco",red:"Rojo"};
 export async function openPointsCut(ed,o){
