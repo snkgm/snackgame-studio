@@ -1,11 +1,11 @@
-import {getPfx,setPfx,applyPfx} from "./photofx.js?v=20261130d";
-import {StaticCanvas,Canvas,Rect,Circle,Ellipse,Triangle,Polygon,Line,FabricObject,Textbox,FabricImage,Point,Shadow,controlsUtils,filters as FX} from "../../vendor/fabric.min.mjs?v=20261130d";
-import {bgDataUrl,bgColors,BG_DEFAULT,gradDataUrl} from "../img/background.js?v=20261130d";
-import {loadSnap,snapMove,snapResize} from "./snap.js?v=20261130d";
-import {renderOverlay,overlayById} from "../img/overlays.js?v=20261130d";
-import {renderBgFx,fxActive,renderFloorShadow,FLOOR_DEFAULT} from "../img/fx.js?v=20261130d";
-import {contrastText,shade,lumOf,rgbToHex} from "../img/color.js?v=20261130d";
-import {autoFit} from "./textfx.js?v=20261130d";
+import {getPfx,setPfx,applyPfx} from "./photofx.js?v=20261130e";
+import {StaticCanvas,Canvas,Rect,Circle,Ellipse,Triangle,Polygon,Line,FabricObject,Textbox,FabricImage,Point,Shadow,controlsUtils,filters as FX} from "../../vendor/fabric.min.mjs?v=20261130e";
+import {bgDataUrl,bgColors,BG_DEFAULT,gradDataUrl} from "../img/background.js?v=20261130e";
+import {loadSnap,snapMove,snapResize} from "./snap.js?v=20261130e";
+import {renderOverlay,overlayById} from "../img/overlays.js?v=20261130e";
+import {renderBgFx,fxActive,renderFloorShadow,FLOOR_DEFAULT} from "../img/fx.js?v=20261130e";
+import {contrastText,shade,lumOf,rgbToHex} from "../img/color.js?v=20261130e";
+import {autoFit} from "./textfx.js?v=20261130e";
 const _tid=Textbox.prototype.initDimensions;
 Textbox.prototype.initDimensions=function(){_tid.call(this);if(this.boxH&&this.boxH>this.height)this.height=this.boxH};
 const PROPS=["pfx","boxH","name","locked","role","field","pattern","rule","orig","gen","caps","capsRaw","afit","afmax","afw","globalCompositeOperation"];
@@ -326,6 +326,11 @@ export class Editor{
   async removeSlide(){
     if(!this.slides||this.slides.length<2)return;
     this.slides.splice(this.cur,1);this.th.splice(this.cur,1);return this.gotoSlideRaw(Math.min(this.cur,this.slides.length-1));
+  }
+  async warmSlides(){
+    if(!this.slides||this.slides.length<2)return;const keep=this.cur;this.slides[keep]=this.canvas.toObject(PROPS);
+    for(let i=0;i<this.slides.length;i++){if(i===keep||this.th[i])continue;await this.gotoSlideRaw(i);this.th[i]=this.grabTh()}
+    await this.gotoSlideRaw(keep)
   }
   async gotoSlideRaw(i){
     this.cur=i;this.busy=true;this.canvas.discardActiveObject();await this.canvas.loadFromJSON(this.slides[i]);

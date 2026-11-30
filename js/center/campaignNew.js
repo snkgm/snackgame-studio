@@ -1,12 +1,12 @@
-import {store} from "../app/store.js?v=20261130d";
-import {db} from "../app/db.js?v=20261130d";
-import {FORMATS,fmtById} from "../app/formats.js?v=20261130d";
-import {lightbox} from "../app/lightbox.js?v=20261130d";
-import {I} from "../app/icons.js?v=20261130d";
-import {esc,toast} from "../app/ui.js?v=20261130d";
-import {schedBody,schedClick} from "./schedUi.js?v=20261130d";
-import {scheduleDates,fmtMadrid,parseList} from "../studio/schedule.js?v=20261130d";
-import {fetchProduct,validateGallery,usable,handleOf} from "../studio/gallery.js?v=20261130d";
+import {store} from "../app/store.js?v=20261130e";
+import {db} from "../app/db.js?v=20261130e";
+import {FORMATS,fmtById} from "../app/formats.js?v=20261130e";
+import {lightbox} from "../app/lightbox.js?v=20261130e";
+import {I} from "../app/icons.js?v=20261130e";
+import {esc,toast} from "../app/ui.js?v=20261130e";
+import {schedBody,schedClick} from "./schedUi.js?v=20261130e";
+import {scheduleDates,fmtMadrid,parseList} from "../studio/schedule.js?v=20261130e";
+import {fetchProduct,validateGallery,usable,handleOf} from "../studio/gallery.js?v=20261130e";
 const LIM={name:40,sub:60},DAYS=["L","M","X","J","V","S","D"],pad=n=>String(n).padStart(2,"0");
 const thumb=(src,w=140)=>{try{const u=new URL(src);u.searchParams.set("width",w);return u.toString()}catch{return src}};
 export function mountCampaignNew(root,addTo){
