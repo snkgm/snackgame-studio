@@ -1,8 +1,8 @@
-import {withHeadless} from "./headless.js?v=20261130c";
-import {buildSkeleton} from "./skeleton.js?v=20261130c";
-import {fmtById} from "../app/formats.js?v=20261130c";
-import {cutoutFor} from "../img/matting.js?v=20261130c";
-import {extractPalette} from "../img/color.js?v=20261130c";
+import {withHeadless} from "./headless.js?v=20261130d";
+import {buildSkeleton} from "./skeleton.js?v=20261130d";
+import {fmtById} from "../app/formats.js?v=20261130d";
+import {cutoutFor} from "../img/matting.js?v=20261130d";
+import {extractPalette} from "../img/color.js?v=20261130d";
 const loadImg=u=>new Promise((res,rej)=>{const i=new Image();i.crossOrigin="anonymous";i.onload=()=>res(i);i.onerror=()=>rej(new Error("No se pudo cargar la imagen del producto"));i.src=u});
 export async function composePost({tplData,fmtId,product,names,blob,onProgress,cutUrl,bgOverride}){
   const fmt=fmtById(fmtId);

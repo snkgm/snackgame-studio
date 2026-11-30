@@ -1,14 +1,14 @@
-import {getPfx,setPfx,applyPfx} from "./photofx.js?v=20261130c";
-import {StaticCanvas,Canvas,Rect,Circle,Ellipse,Triangle,Polygon,Line,FabricObject,Textbox,FabricImage,Point,Shadow,controlsUtils,filters as FX} from "../../vendor/fabric.min.mjs?v=20261130c";
-import {bgDataUrl,bgColors,BG_DEFAULT,gradDataUrl} from "../img/background.js?v=20261130c";
-import {loadSnap,snapMove,snapResize} from "./snap.js?v=20261130c";
-import {renderOverlay,overlayById} from "../img/overlays.js?v=20261130c";
-import {renderBgFx,fxActive,renderFloorShadow,FLOOR_DEFAULT} from "../img/fx.js?v=20261130c";
-import {contrastText,shade,lumOf,rgbToHex} from "../img/color.js?v=20261130c";
-import {autoFit} from "./textfx.js?v=20261130c";
+import {getPfx,setPfx,applyPfx} from "./photofx.js?v=20261130d";
+import {StaticCanvas,Canvas,Rect,Circle,Ellipse,Triangle,Polygon,Line,FabricObject,Textbox,FabricImage,Point,Shadow,controlsUtils,filters as FX} from "../../vendor/fabric.min.mjs?v=20261130d";
+import {bgDataUrl,bgColors,BG_DEFAULT,gradDataUrl} from "../img/background.js?v=20261130d";
+import {loadSnap,snapMove,snapResize} from "./snap.js?v=20261130d";
+import {renderOverlay,overlayById} from "../img/overlays.js?v=20261130d";
+import {renderBgFx,fxActive,renderFloorShadow,FLOOR_DEFAULT} from "../img/fx.js?v=20261130d";
+import {contrastText,shade,lumOf,rgbToHex} from "../img/color.js?v=20261130d";
+import {autoFit} from "./textfx.js?v=20261130d";
 const _tid=Textbox.prototype.initDimensions;
 Textbox.prototype.initDimensions=function(){_tid.call(this);if(this.boxH&&this.boxH>this.height)this.height=this.boxH};
-const PROPS=["pfx","boxH","name","locked","role","field","pattern","rule","orig","gen","caps","capsRaw","afit","afmax","globalCompositeOperation"];
+const PROPS=["pfx","boxH","name","locked","role","field","pattern","rule","orig","gen","caps","capsRaw","afit","afmax","afw","globalCompositeOperation"];
 const PLACE="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEAAAAALAAAAAABAAEAAAIA";
 export const BLENDS=[["source-over","Normal"],["multiply","Multiplicar"],["screen","Trama"],["lighter","Sumar (Add)"],["overlay","Superponer"],["soft-light","Luz suave"],["hard-light","Luz fuerte"],["darken","Oscurecer"],["lighten","Aclarar"],["color-dodge","Sobreexponer color"],["color-burn","Subexponer color"]];
 const _toObj=FabricImage.prototype.toObject;FabricImage.prototype.toObject=function(p){const j=_toObj.call(this,p);if(this.gen)j.src=PLACE;return j};
@@ -36,7 +36,7 @@ export class Editor{
     this.canvas.on("object:moving",e=>this.snapMove(e.target,e.e));["object:scaling","object:resizing"].forEach(n=>this.canvas.on(n,e=>snapResize(this,e)));this.canvas.on("object:added",e=>this.styleControls(e.target));
     this.canvas.on("mouse:up",()=>this.setGuides([]));
     this.canvas.on("object:scaling",e=>{const o=e.target;if(!o||!o.type||o.type.toLowerCase()!=="textbox")return;const sx=o.scaleX,sy=o.scaleY;if(Math.abs(sx-1)<1e-4&&Math.abs(sy-1)<1e-4)return;
-      const w=Math.max(24,o.width*sx),h=o.height*sy;o.set({scaleX:1,scaleY:1,width:w});if(Math.abs(sy-1)>1e-4)o.boxH=Math.round(h);o.initDimensions();autoFit(o);o.setCoords()});
+      const w=Math.max(24,o.width*sx),h=o.height*sy;o.set({scaleX:1,scaleY:1,width:w});if(Math.abs(sy-1)>1e-4)o.boxH=Math.round(h);if(o.afit)o.afw=o.width;o.initDimensions();autoFit(o);o.setCoords()});
     this.canvas.on("text:changed",e=>autoFit(e.target));this.canvas.on("object:modified",e=>{if(e.target&&e.target.afit)autoFit(e.target)});
   }
   margins(){const f=this.fmt&&this.fmt.safe||{};const c=this.cfg.safe||{};return {t:c.t??f.t??0,b:c.b??f.b??0,l:c.l??f.l??48,r:c.r??f.r??48}}

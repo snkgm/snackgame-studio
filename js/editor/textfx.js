@@ -14,15 +14,14 @@ export function toggleNoFill(o){
 }
 export function autoFit(o){
   if(!o||!o.afit||!/textbox/i.test(o.type||""))return;
-  const max=Math.max(8,Math.round(o.afmax||o.fontSize)),n=(o.text||"").split("\n").length;
+  const max=Math.max(8,Math.round(o.afmax||o.fontSize)),n=(o.text||"").split("\n").length,W=o.afw||o.width;
   o.set({scaleX:1,scaleY:1});
-  const ok=s=>{o.set("fontSize",s);o.initDimensions();const L=o.textLines||o._textLines||[];return L.length<=n&&(!o.boxH||o.calcTextHeight()<=o.boxH+1)};
+  const ok=s=>{o.set({fontSize:s,width:W});o.initDimensions();const L=o.textLines||o._textLines||[];return L.length<=n&&o.width<=W+.5};
   let lo=8,hi=max;
-  if(ok(max)){o.setCoords();return}
-  while(lo<hi){const m=Math.ceil((lo+hi)/2);if(ok(m))lo=m;else hi=m-1}
-  ok(lo);o.dirty=true;o.setCoords()
+  if(!ok(max)){while(lo<hi){const m=Math.ceil((lo+hi)/2);if(ok(m))lo=m;else hi=m-1}ok(lo)}
+  o.set("width",W);o.initDimensions();o.dirty=true;o.setCoords()
 }
 export function toggleAutoFit(o){
-  if(o.afit){o.afit=false;if(o.afmax){o.set("fontSize",o.afmax);o.initDimensions?.()}o.afmax=null}
-  else{o.afit=true;o.afmax=Math.round(o.fontSize*(o.scaleY||1));autoFit(o)}
+  if(o.afit){o.afit=false;if(o.afmax){o.set("fontSize",o.afmax);o.initDimensions?.()}o.afmax=null;o.afw=null}
+  else{o.afit=true;o.afmax=Math.round(o.fontSize*(o.scaleY||1));o.afw=o.width;autoFit(o)}
 }
