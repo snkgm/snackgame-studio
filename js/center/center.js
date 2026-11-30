@@ -1,9 +1,9 @@
-import {openBatch} from "./batch.js?v=20261130b";
-import {store} from "../app/store.js?v=20261130b";
-import {I} from "../app/icons.js?v=20261130b";
-import {esc,STATUS,STATUS_KEYS,toast,openMenu,modal,thumbHtml} from "../app/ui.js?v=20261130b";
-import {MONTHS,DOW,monthGrid,weekDays,same,ymd,time,longDate,toInput,fromInput,moveToDay,addDays,startOfWeek} from "../app/dates.js?v=20261130b";
-import {openWizard} from "./wizard.js?v=20261130b";
+import {openBatch} from "./batch.js?v=20261130c";
+import {store} from "../app/store.js?v=20261130c";
+import {I} from "../app/icons.js?v=20261130c";
+import {esc,STATUS,STATUS_KEYS,toast,openMenu,modal,thumbHtml} from "../app/ui.js?v=20261130c";
+import {MONTHS,DOW,monthGrid,weekDays,same,ymd,time,longDate,toInput,fromInput,moveToDay,addDays,startOfWeek} from "../app/dates.js?v=20261130c";
+import {openWizard} from "./wizard.js?v=20261130c";
 const LS="sg.center";
 const load=()=>{try{return JSON.parse(localStorage.getItem(LS))||{}}catch{return{}}};
 const save=s=>{try{localStorage.setItem(LS,JSON.stringify(s))}catch{}};

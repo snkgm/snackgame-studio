@@ -1,5 +1,5 @@
-import {modal,esc} from "../app/ui.js?v=20261130b";
-import {FIELDS} from "./editor.js?v=20261130b";
+import {modal,esc} from "../app/ui.js?v=20261130c";
+import {FIELDS} from "./editor.js?v=20261130c";
 const isT=o=>o&&/text/i.test(o.type||"");
 const EMPTY=[["","Dejar vacío"],["alt","Usar el valor predeterminado"],["hide","Ocultar la capa"]];
 export function openTplSettings(ed,post){

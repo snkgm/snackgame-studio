@@ -12,3 +12,17 @@ export function toggleNoFill(o){
   const c=o._fill&&o._fill!=="transparent"?o._fill:"#000000";
   if(txt)o.set({stroke:c,strokeWidth:Math.max(o.strokeWidth||0,4)});else if(!(o.strokeWidth>0))o.set({stroke:c,strokeWidth:6});
 }
+export function autoFit(o){
+  if(!o||!o.afit||!/textbox/i.test(o.type||""))return;
+  const max=Math.max(8,Math.round(o.afmax||o.fontSize)),n=(o.text||"").split("\n").length;
+  o.set({scaleX:1,scaleY:1});
+  const ok=s=>{o.set("fontSize",s);o.initDimensions();const L=o.textLines||o._textLines||[];return L.length<=n&&(!o.boxH||o.calcTextHeight()<=o.boxH+1)};
+  let lo=8,hi=max;
+  if(ok(max)){o.setCoords();return}
+  while(lo<hi){const m=Math.ceil((lo+hi)/2);if(ok(m))lo=m;else hi=m-1}
+  ok(lo);o.dirty=true;o.setCoords()
+}
+export function toggleAutoFit(o){
+  if(o.afit){o.afit=false;if(o.afmax){o.set("fontSize",o.afmax);o.initDimensions?.()}o.afmax=null}
+  else{o.afit=true;o.afmax=Math.round(o.fontSize*(o.scaleY||1));autoFit(o)}
+}

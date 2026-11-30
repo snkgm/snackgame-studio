@@ -1,20 +1,20 @@
-import {toggleCaps,toggleNoFill,isClear} from "./textfx.js?v=20261130b";
-import {I} from "../app/icons.js?v=20261130b";
-import {esc} from "../app/ui.js?v=20261130b";
-import {FONTS,loadFont} from "../app/fonts.js?v=20261130b";
-import {FORMATS} from "../app/formats.js?v=20261130b";
-import {safeOf} from "../studio/skeleton.js?v=20261130b";
-import {mountBgPanel} from "./bgpanel.js?v=20261130b";
-import {applyProductImage,openProductPicker} from "./product.js?v=20261130b";
-import {toast} from "../app/ui.js?v=20261130b";
-import {mattingDefaults} from "../img/matting.js?v=20261130b";
-import {store} from "../app/store.js?v=20261130b";
-import {FIELDS,BLENDS} from "./editor.js?v=20261130b";
-import {enhance} from "./accordion.js?v=20261130b";
-import {saveSnap} from "./snap.js?v=20261130b";
-import {TEXT_STYLES,restyle} from "./textstyles.js?v=20261130b";
-import {PF_PRESETS,CATS,getPfx,setPfx,undoPfx,resetCat,resetAll,applyPreset,applyPfx} from "./photofx.js?v=20261130b";
-import {Shadow} from "../../vendor/fabric.min.mjs?v=20261130b";
+import {toggleCaps,toggleNoFill,toggleAutoFit,autoFit,isClear} from "./textfx.js?v=20261130c";
+import {I} from "../app/icons.js?v=20261130c";
+import {esc} from "../app/ui.js?v=20261130c";
+import {FONTS,loadFont} from "../app/fonts.js?v=20261130c";
+import {FORMATS} from "../app/formats.js?v=20261130c";
+import {safeOf} from "../studio/skeleton.js?v=20261130c";
+import {mountBgPanel} from "./bgpanel.js?v=20261130c";
+import {applyProductImage,openProductPicker} from "./product.js?v=20261130c";
+import {toast} from "../app/ui.js?v=20261130c";
+import {mattingDefaults} from "../img/matting.js?v=20261130c";
+import {store} from "../app/store.js?v=20261130c";
+import {FIELDS,BLENDS} from "./editor.js?v=20261130c";
+import {enhance} from "./accordion.js?v=20261130c";
+import {saveSnap} from "./snap.js?v=20261130c";
+import {TEXT_STYLES,restyle} from "./textstyles.js?v=20261130c";
+import {PF_PRESETS,CATS,getPfx,setPfx,undoPfx,resetCat,resetAll,applyPreset,applyPfx} from "./photofx.js?v=20261130c";
+import {Shadow} from "../../vendor/fabric.min.mjs?v=20261130c";
 const num=(k,l,extra="")=>`<div class="field"><label for="i-${k}">${l}</label><input class="input" type="number" id="i-${k}" data-k="${k}" ${extra}></div>`;
 const rng=(k,l,min,max,step=1)=>`<div class="field"><label for="i-${k}">${l}</label><input type="range" id="i-${k}" data-k="${k}" min="${min}" max="${max}" step="${step}"></div>`;
 const rnum=(k,l,pct)=>`<div class="field"><label for="r-${k}">${l}</label><input class="input" type="number" id="r-${k}" data-r="${k}"${pct?" data-pct":""} step="${pct?1:"any"}"></div>`;
@@ -35,7 +35,7 @@ function textPanels(o){
   return {
    typo:`<div class="field"><label for="i-fontFamily">Fuente</label><select class="select" id="i-fontFamily" data-k="fontFamily">${FONTS.map(f=>`<option value="${f.family}">${f.family}</option>`).join("")}</select></div>
 <div class="field"><label for="i-fontWeight">Peso</label><select class="select" id="i-fontWeight" data-k="fontWeight">${fam.weights.map(w=>`<option value="${w}">${w}</option>`).join("")}</select></div>
-<div class="tgls">${tg("bold","Negrita",SV('<path d="M6 4h8a4 4 0 0 1 0 8H6zM6 12h9a4 4 0 0 1 0 8H6z"/>'))}${tg("italic","Cursiva",SV('<path d="M19 4h-9M14 20H5M15 4 9 20"/>'))}${tg("caps","Mayúsculas",SV('<path d="M3 18 8 6l5 12M5 14h6M15 18V6h3.5a3 3 0 0 1 0 6H15M15 12h4a3 3 0 0 1 0 6h-4"/>'))}</div>
+<div class="tgls">${tg("bold","Negrita",SV('<path d="M6 4h8a4 4 0 0 1 0 8H6zM6 12h9a4 4 0 0 1 0 8H6z"/>'))}${tg("italic","Cursiva",SV('<path d="M19 4h-9M14 20H5M15 4 9 20"/>'))}${tg("afit","Ajustar al cuadro",SV('<path d="M3 4v16M21 4v16M7 12h10M7 12l3-3M7 12l3 3M17 12l-3-3M17 12l-3 3"/>'))}${tg("caps","Mayúsculas",SV('<path d="M3 18 8 6l5 12M5 14h6M15 18V6h3.5a3 3 0 0 1 0 6H15M15 12h4a3 3 0 0 1 0 6h-4"/>'))}</div>
 <div class="field"><label>Estilos disponibles</label><div class="tsts">${TEXT_STYLES.map(t=>`<button type="button" class="btn btn--sm" data-tst="${t.id}">${t.name}</button>`).join("")}</div></div>`,
    dim:`<div class="row">${num("fontSize","Tamaño de fuente","min=8 max=600")}${num("charSpacing","Espaciado","step=10")}</div><div class="row"><div class="field"><label for="d-w">Anchura del cuadro</label><input class="input" type="number" id="d-w" data-k="w" min="24"></div><div class="field"><label for="d-h">Altura del cuadro</label><input class="input" type="number" id="d-h" data-k="h" min="0"></div></div>${rng("lineHeight","Interlineado",0.6,2.4,0.05)}<span class="hint">El cuadro cambia sin tocar el tamaño de la fuente. La altura nunca baja del texto: no se corta contenido.</span>`,
    color:`${col("fill","Color del texto")}<div class="field"><button type="button" class="btn btn--sm" data-nofill>Sin relleno (solo contorno)</button></div>${rng("opacity","Opacidad",0,100)}<div class="field"><label>Colores guardados</label><div class="sws">${sw.map(c=>`<button type="button" class="sw" data-sw="${c}" style="background:${c}" title="${c}" aria-label="${c}"></button>`).join("")}<button type="button" class="sw sw--add" data-savecol title="Guardar el color actual" aria-label="Guardar el color actual">+</button></div></div>`,
@@ -96,7 +96,7 @@ export function mountInspector(root,ed,onFormat,getFmt=()=>FORMATS[0],afterProdu
       case"text":o.set("text",v);if(o.field){o.set("field",null)}break;
       case"fontFamily":{const f=FONTS.find(x=>x.family===v);const w=f.weights.includes(+o.fontWeight)?+o.fontWeight:f.weights.includes(700)?700:f.weights[0];o.set({fontFamily:v,fontWeight:w});loadFont(v,w).then(()=>{o.initDimensions?.();o.dirty=true;ed.canvas.requestRenderAll()});key="";break}
       case"fontWeight":o.set("fontWeight",+v);loadFont(o.fontFamily,+v).then(()=>{o.initDimensions?.();ed.canvas.requestRenderAll()});break;
-      case"fontSize":o.set({fontSize:+v,scaleX:1,scaleY:1});o.initDimensions?.();break;
+      case"fontSize":o.set({fontSize:+v,scaleX:1,scaleY:1});if(o.afit)o.afmax=+v;o.initDimensions?.();if(o.afit)autoFit(o);break;
       case"fx_bright":case"fx_contrast":case"fx_sat":case"fx_blur":ed.setFx(o,{[k.slice(3)]:+v});break;
       case"px_bright":case"px_contrast":case"px_sat":case"px_temp":case"px_hue":case"px_expo":case"px_hi":case"px_sh":case"px_sharp":case"px_blur":case"px_round":case"px_vig":case"px_grain":case"px_duo":case"px_duoA":case"px_duoB":{const n=k.slice(3),now=Date.now(),h=!o._pft||now-o._pft>700;o._pft=now;setPfx(o,{[n]:/^duo[AB]$/.test(n)?v:+v,preset:undefined},{hist:h});break}
       case"fill":case"stroke":o.set(k,v);if(k==="stroke"&&!o.strokeWidth)o.set("strokeWidth",t?2:4);break;
@@ -167,13 +167,13 @@ export function mountInspector(root,ed,onFormat,getFmt=()=>FORMATS[0],afterProdu
     if(!pan)return;pan.hidden=!tp||!show;
     pan.querySelectorAll("[data-tpn]").forEach(b=>b.hidden=b.dataset.tpn!==tp);
     if(tp&&show&&ttb){const tr=ttb.getBoundingClientRect(),bt=ttb.querySelector(`[data-tp="${tp}"]`).getBoundingClientRect();pan.style.left=(tr.right+8)+"px";pan.style.top=Math.max(8,Math.min(bt.top,innerHeight-pan.offsetHeight-8))+"px"}
-    if(o&&isText(o)){root.querySelectorAll("[data-tg]").forEach(b=>{const on=b.dataset.tg==="bold"?+o.fontWeight>=700:b.dataset.tg==="caps"?!!o.caps:o.fontStyle==="italic";b.classList.toggle("is-on",on);b.setAttribute("aria-pressed",String(on))})}
+    if(o&&isText(o)){root.querySelectorAll("[data-tg]").forEach(b=>{const on=b.dataset.tg==="bold"?+o.fontWeight>=700:b.dataset.tg==="caps"?!!o.caps:b.dataset.tg==="afit"?!!o.afit:o.fontStyle==="italic";b.classList.toggle("is-on",on);b.setAttribute("aria-pressed",String(on))})}
   }
   root.addEventListener("click",e=>{const nf=e.target.closest("[data-nofill]");const o=ed.active;if(!nf||!o)return;toggleNoFill(o);o.dirty=true;o.initDimensions?.();ed.canvas.requestRenderAll();ed.commit();key="";render()});
   root.addEventListener("click",async e=>{
     const o=ed.active;if(!o||!isText(o))return;
     const g=e.target.closest("[data-tg]");
-    if(g){if(g.dataset.tg==="caps")toggleCaps(o);else if(g.dataset.tg==="italic")o.set("fontStyle",o.fontStyle==="italic"?"normal":"italic");else{const ws=(FONTS.find(f=>f.family===o.fontFamily)||FONTS[0]).weights,w=+o.fontWeight>=700?(ws.find(x=>x<=500)||ws[0]):(ws.includes(700)?700:ws[ws.length-1]);o.set("fontWeight",w);await loadFont(o.fontFamily,w)}
+    if(g){if(g.dataset.tg==="afit")toggleAutoFit(o);else if(g.dataset.tg==="caps")toggleCaps(o);else if(g.dataset.tg==="italic")o.set("fontStyle",o.fontStyle==="italic"?"normal":"italic");else{const ws=(FONTS.find(f=>f.family===o.fontFamily)||FONTS[0]).weights,w=+o.fontWeight>=700?(ws.find(x=>x<=500)||ws[0]):(ws.includes(700)?700:ws[ws.length-1]);o.set("fontWeight",w);await loadFont(o.fontFamily,w)}
       o.initDimensions();o.setCoords();ed.canvas.requestRenderAll();ed.commit();key="";render();return}
     const ts=e.target.closest("[data-tst]");if(ts){await restyle(ed,o,TEXT_STYLES.find(x=>x.id===ts.dataset.tst));key="";render();return}
     const sw=e.target.closest("[data-sw]");if(sw){o.set("fill",sw.dataset.sw);ed.canvas.requestRenderAll();ed.commit();sync();return}
