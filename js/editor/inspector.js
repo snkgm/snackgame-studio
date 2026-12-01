@@ -1,20 +1,20 @@
-import {toggleCaps,toggleNoFill,toggleAutoFit,autoFit,isClear} from "./textfx.js?v=20261201g";
-import {I} from "../app/icons.js?v=20261201g";
-import {esc} from "../app/ui.js?v=20261201g";
-import {FONTS,loadFont} from "../app/fonts.js?v=20261201g";
-import {FORMATS} from "../app/formats.js?v=20261201g";
-import {safeOf} from "../studio/skeleton.js?v=20261201g";
-import {mountBgPanel} from "./bgpanel.js?v=20261201g";
-import {applyProductImage,openProductPicker,restoreOriginal} from "./product.js?v=20261201g";
-import {toast} from "../app/ui.js?v=20261201g";
-import {mattingDefaults} from "../img/matting.js?v=20261201g";
-import {store} from "../app/store.js?v=20261201g";
-import {FIELDS,BLENDS} from "./editor.js?v=20261201g";
-import {enhance} from "./accordion.js?v=20261201g";
-import {saveSnap} from "./snap.js?v=20261201g";
-import {TEXT_STYLES,restyle} from "./textstyles.js?v=20261201g";
-import {PF_PRESETS,CATS,getPfx,setPfx,undoPfx,resetCat,resetAll,applyPreset,applyPfx} from "./photofx.js?v=20261201g";
-import {Shadow} from "../../vendor/fabric.min.mjs?v=20261201g";
+import {toggleCaps,toggleNoFill,toggleAutoFit,autoFit,isClear} from "./textfx.js?v=20261201h";
+import {I} from "../app/icons.js?v=20261201h";
+import {esc} from "../app/ui.js?v=20261201h";
+import {FONTS,loadFont} from "../app/fonts.js?v=20261201h";
+import {FORMATS} from "../app/formats.js?v=20261201h";
+import {safeOf} from "../studio/skeleton.js?v=20261201h";
+import {mountBgPanel} from "./bgpanel.js?v=20261201h";
+import {applyProductImage,openProductPicker,restoreOriginal} from "./product.js?v=20261201h";
+import {toast} from "../app/ui.js?v=20261201h";
+import {mattingDefaults} from "../img/matting.js?v=20261201h";
+import {store} from "../app/store.js?v=20261201h";
+import {FIELDS,BLENDS} from "./editor.js?v=20261201h";
+import {enhance} from "./accordion.js?v=20261201h";
+import {saveSnap} from "./snap.js?v=20261201h";
+import {TEXT_STYLES,restyle} from "./textstyles.js?v=20261201h";
+import {PF_PRESETS,CATS,getPfx,setPfx,undoPfx,resetCat,resetAll,applyPreset,applyPfx} from "./photofx.js?v=20261201h";
+import {Shadow} from "../../vendor/fabric.min.mjs?v=20261201h";
 const num=(k,l,extra="")=>`<div class="field"><label for="i-${k}">${l}</label><input class="input" type="number" id="i-${k}" data-k="${k}" ${extra}></div>`;
 const rng=(k,l,min,max,step=1)=>`<div class="field"><label for="i-${k}">${l}</label><input type="range" id="i-${k}" data-k="${k}" min="${min}" max="${max}" step="${step}"></div>`;
 const rnum=(k,l,pct)=>`<div class="field"><label for="r-${k}">${l}</label><input class="input" type="number" id="r-${k}" data-r="${k}"${pct?" data-pct":""} step="${pct?1:"any"}"></div>`;
@@ -55,7 +55,7 @@ function textHtml(o){
 }
 const shapeHtml=o=>sec("Reglas de plantilla",COLRULE)+(o.type.toLowerCase()==="line"?sec("Línea",`<div class="row">${col("stroke","Color")}${num("strokeWidth","Grosor","min=1 max=200")}</div>`):sec("Relleno",`<div class="row">${col("fill","Relleno")}${col("stroke","Contorno")}</div><div class="field"><button type="button" class="btn btn--sm" data-nofill>Sin relleno (transparente)</button></div><div class="row">${num("strokeWidth","Grosor","min=0 max=80")}${o.type.toLowerCase()==="rect"?num("rx","Radio","min=0 max=600"):"<span></span>"}</div>`))+
   sec("Sombra",`<label class="chk"><input type="checkbox" data-k="shadowOn"> Sombra</label><div class="row sh">${col("shColor","Color")}${num("shBlur","Difuminado","min=0 max=200")}</div><div class="row sh">${num("shX","Desp. X","")}${num("shY","Desp. Y","")}</div>`,"shadow");
-const productHtml=o=>sec("Opciones de imagen",`<div class="pcut"><button class="btn btn--sm" data-pact="remove">Quitar fondo</button><div class="field"><label for="m-tol">Umbral: <b id="m-tolv">${mattingDefaults.tol}</b></label><input type="range" id="m-tol" min="2" max="60" value="${mattingDefaults.tol}"></div><button class="btn btn--sm" data-pact="remove-ai" title="Recorte con IA, más lento (~40 s la primera vez). Útil si el fondo no es liso.">Quitar con IA</button><button class="btn btn--sm" data-pact="points" title="Coloca los vértices tú mismo (con detección automática de partida)">Quitar con puntos</button></div><span class="hint">Umbral (solo Quitar fondo): bajo protege cajas blancas, alto quita sombras y restos.</span><label class="chk"><input type="checkbox" id="m-holes"${mattingDefaults.holes?" checked":""}> Quitar huecos interiores (entre piernas, asas)</label><div class="row"><button class="btn btn--sm" data-pact="retol">Aplicar a esta imagen</button><button class="btn btn--sm" data-pact="tolglobal" title="Usa este umbral en todas las imágenes nuevas, también en las listas automáticas">Usar como general</button></div><button class="btn btn--sm" data-pact="orig">Restaurar original</button>${o.role==="product"?`<button class="btn btn--sm" data-pact="change">Cambiar ${(o.slot||1)>1?"producto "+o.slot:"producto"}…</button>`:""}`)+(o.role==="product"?sec("Colocación (regla de plantilla)",`<div class="row">${rnum("cx","Centro X %",1)}${rnum("cy","Centro Y %",1)}</div><div class="row">${rnum("maxW","Ancho máx. %",1)}${rnum("maxH","Alto máx. %",1)}</div><div class="row">${rnum("angle","Rotación inicial")}<label class="chk"><input type="checkbox" data-r="shadow"> Sombra auto</label></div><div class="row"><button class="btn btn--sm" data-pact="apply">Aplicar regla</button><button class="btn btn--sm" data-pact="capture">Usar posición actual</button></div>`):"");
+const productHtml=o=>sec("Opciones de imagen",`<div class="pcut"><button class="btn btn--sm" data-pact="remove">Quitar fondo</button><div class="field"><label for="m-tol">Umbral: <b id="m-tolv">${mattingDefaults.tol}</b></label><input type="range" id="m-tol" min="2" max="60" value="${mattingDefaults.tol}"></div><button class="btn btn--sm" data-pact="remove-ai" title="Recorte con IA, más lento (~40 s la primera vez). Útil si el fondo no es liso.">Quitar con IA</button><button class="btn btn--sm" data-pact="points" title="Coloca los vértices tú mismo (con detección automática de partida)">Quitar con puntos</button></div><span class="hint">Umbral (solo Quitar fondo): bajo protege cajas blancas, alto quita sombras y restos.</span><label class="chk"><input type="checkbox" id="m-holes"${mattingDefaults.holes?" checked":""}> Quitar huecos interiores (entre piernas, asas)</label><div class="row"><button class="btn btn--sm" data-pact="retol">Aplicar a esta imagen</button><button class="btn btn--sm" data-pact="tolglobal" title="Usa este umbral en todas las imágenes nuevas, también en las listas automáticas">Usar como general</button></div><div class="row"><button class="btn btn--sm" data-pact="crop" title="Corta la imagen arrastrando un recuadro">Cortar imagen…</button><button class="btn btn--sm" data-pact="orig">Restaurar original</button></div>${o.role==="product"?`<button class="btn btn--sm" data-pact="change">Cambiar ${(o.slot||1)>1?"producto "+o.slot:"producto"}…</button>`:""}`)+(o.role==="product"?sec("Colocación (regla de plantilla)",`<div class="row">${rnum("cx","Centro X %",1)}${rnum("cy","Centro Y %",1)}</div><div class="row">${rnum("maxW","Ancho máx. %",1)}${rnum("maxH","Alto máx. %",1)}</div><div class="row">${rnum("angle","Rotación inicial")}<label class="chk"><input type="checkbox" data-r="shadow"> Sombra auto</label></div><div class="row"><button class="btn btn--sm" data-pact="apply">Aplicar regla</button><button class="btn btn--sm" data-pact="capture">Usar posición actual</button></div>`):"");
 const slotHtml=o=>`<section class="sec"><div class="sec__head"><span class="label">Uso en la plantilla</span></div><div class="field"><label for="i-pslot">Esta imagen es</label><select class="select" id="i-pslot" data-pslot><option value="0">Imagen normal</option>${[1,2,3].map(n=>`<option value="${n}">Producto ${n}</option>`).join("")}</select><span class="hint">Los productos se sustituyen solos al aplicar la plantilla a otro producto. Producto 1 = foto principal, Producto 2 = segunda foto.</span></div></section>`;
 const FL=[["dx","Desplazamiento X",-600,600],["dy","Desplazamiento Y",-600,600],["z","Elevación (Z) · negativo = detrás de la caja",-600,600],["opacity","Opacidad",0,100],["blur","Difuminación",0,200],["spread","Expansión / contracción",-100,200],["size","Tamaño %",30,250],["angle","Ángulo de proyección",0,180],["intensity","Intensidad",0,100],["soft","Suavidad",0,100],["persp","Perspectiva (aplanado)",0,100],["skew","Inclinación de perspectiva",-100,100],["vscale","Altura de la sombra %",20,300]];
 const floorHtml=()=>sec("Sombra de suelo",`<label class="chk"><input type="checkbox" data-fl="on"> Activar sombra de contacto</label>${FL.map(([k,l,a,b])=>`<div class="field"><label for="fl-${k}">${l}: <b data-flv="${k}"></b></label><input type="range" id="fl-${k}" data-fl="${k}" min="${a}" max="${b}"></div>`).join("")}<div class="field"><label for="fl-color">Color</label><input class="input" type="color" id="fl-color" data-fl="color"></div><button class="btn btn--sm" data-pact="autofloor" title="Recalcula los valores a partir de la silueta del producto">Restablecer automático</button><span class="hint">Se calcula con la silueta del producto, sigue al producto y se guarda en la plantilla.</span>`,"floor");
@@ -66,7 +66,7 @@ const prx=k=>`<div class="field px"><label for="i-px_${k}">${PXL[k][0]}</label><
 const rst=(c,l="Restablecer categoría")=>`<button class="btn btn--ghost btn--sm" data-pact="pxcat" data-c="${c}">${l}</button>`;
 const photoHtml=o=>sec("Ajustes básicos",CATS.A.map(prx).join("")+rst("A"),"px-a")
 +sec("Filtros",`<div class="gpres px__f">${PF_PRESETS.map(([n],i)=>`<button type="button" class="btn btn--sm${(o.pfx&&o.pfx.preset===i)?" is-on":""}" data-pact="pxpre" data-i="${i}">${n}</button>`).join("")}</div><span class="hint">Se pueden afinar con los ajustes después.</span>`,"px-b")
-+sec("Recorte y encuadre",`<div class="row">${num("cropX","Izq.","min=0")}${num("cropY","Arriba","min=0")}</div><div class="row">${num("cropW","Ancho","min=1")}${num("cropH","Alto","min=1")}</div><div class="row"><button class="btn btn--sm" data-pact="rot90">Rotar 90°</button><button class="btn btn--sm" data-pact="flipx">Voltear ↔</button></div><div class="row"><button class="btn btn--sm" data-pact="flipy">Voltear ↕</button><button class="btn btn--sm" data-pact="ovfit">Ajustar al lienzo</button></div><button class="btn btn--sm" data-pact="recrop">Recuperar encuadre original</button>`,"px-c")
++sec("Recorte y encuadre",`${cutable(o)?"":`<button class="btn btn--sm" data-pact="crop">Cortar imagen…</button>`}<div class="row">${num("cropX","Izq.","min=0")}${num("cropY","Arriba","min=0")}</div><div class="row">${num("cropW","Ancho","min=1")}${num("cropH","Alto","min=1")}</div><div class="row"><button class="btn btn--sm" data-pact="rot90">Rotar 90°</button><button class="btn btn--sm" data-pact="flipx">Voltear ↔</button></div><div class="row"><button class="btn btn--sm" data-pact="flipy">Voltear ↕</button><button class="btn btn--sm" data-pact="ovfit">Ajustar al lienzo</button></div><button class="btn btn--sm" data-pact="recrop">Recuperar encuadre original</button>`,"px-c")
 +sec("Apariencia",`${rng("opacity","Opacidad",0,100)}${prx("round")}<div class="row">${col("stroke","Borde")}${num("strokeWidth","Grosor","min=0")}</div><button class="btn btn--sm" data-pact="glow">Resplandor</button>`,"px-d")
 +sec("Efectos",["vig","grain","duo"].map(prx).join("")+`<div class="row">${`<div class="field"><label for="i-duoA">Duotono A</label><input class="input" type="color" id="i-duoA" data-k="px_duoA"></div><div class="field"><label for="i-duoB">Duotono B</label><input class="input" type="color" id="i-duoB" data-k="px_duoB"></div>`}</div>`+rst("E","Restablecer efectos"),"px-e")
 +sec("Restablecer",`<div class="row"><button class="btn btn--sm" data-pact="pxundo">Deshacer último ajuste</button><button class="btn btn--sm" data-pact="pxall">Recuperar originales</button></div><span class="hint">La imagen original nunca se modifica.</span>`,"px-f");
@@ -243,7 +243,8 @@ export function mountInspector(root,ed,onFormat,getFmt=()=>FORMATS[0],afterProdu
         else if(pa==="flipx"){o.set("flipX",!o.flipX);ed.commit()}
         else if(pa==="flipy"){o.set("flipY",!o.flipY);ed.commit()}
         else if(pa==="fxreset"){ed.setFx(o,{bright:0,contrast:0,sat:0,blur:0});ed.commit();sync()}
-        else if(pa==="points"){const {openPointsCut}=await import("./ptcut.js?v=20261201g");await openPointsCut(ed,o)}
+        else if(pa==="crop"){const {openCrop}=await import("./imgcrop.js?v=20261201h");openCrop(ed,o,()=>{key="";render()})}
+        else if(pa==="points"){const {openPointsCut}=await import("./ptcut.js?v=20261201h");await openPointsCut(ed,o)}
         else if(pa==="remove"||pa==="remove-ai"){const t=toast("Quitando fondo…",{ms:600000});try{await applyProductImage(ed,{orig:o.orig||o.getSrc(),remove:true,method:pa==="remove-ai"?"ai":"auto",target:o},m=>{t.querySelector("span").textContent=m})}finally{t.close()}}
         else if(pa==="orig"){await restoreOriginal(ed,o)}
         else if(pa==="change")openProductPicker(ed,afterProduct,{slot:o.slot||1});

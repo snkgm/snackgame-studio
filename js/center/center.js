@@ -1,10 +1,10 @@
-import {openBatch} from "./batch.js?v=20261201g";
-import {store} from "../app/store.js?v=20261201g";
-import {I} from "../app/icons.js?v=20261201g";
-import {esc,STATUS,STATUS_KEYS,toast,openMenu,modal,thumbHtml} from "../app/ui.js?v=20261201g";
-import {MONTHS,DOW,monthGrid,weekDays,same,ymd,time,longDate,toInput,fromInput,moveToDay,addDays,startOfWeek} from "../app/dates.js?v=20261201g";
-import {openWizard} from "./wizard.js?v=20261201g";
-import {db} from "../app/db.js?v=20261201g";
+import {openBatch} from "./batch.js?v=20261201h";
+import {store} from "../app/store.js?v=20261201h";
+import {I} from "../app/icons.js?v=20261201h";
+import {esc,STATUS,STATUS_KEYS,toast,openMenu,modal,thumbHtml} from "../app/ui.js?v=20261201h";
+import {MONTHS,DOW,monthGrid,weekDays,same,ymd,time,longDate,toInput,fromInput,moveToDay,addDays,startOfWeek} from "../app/dates.js?v=20261201h";
+import {openWizard} from "./wizard.js?v=20261201h";
+import {db} from "../app/db.js?v=20261201h";
 const LS="sg.center";
 const arch=p=>!!p.assets?.meta?.archived;
 const load=()=>{try{return JSON.parse(localStorage.getItem(LS))||{}}catch{return{}}};
