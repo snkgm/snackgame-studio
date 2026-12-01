@@ -1,6 +1,6 @@
-import {modal,toast} from "../app/ui.js?v=20261201h";
-import {Point} from "../../vendor/fabric.min.mjs?v=20261201h";
-import {applyPfx} from "./photofx.js?v=20261201h";
+import {modal,toast} from "../app/ui.js?v=20261201i";
+import {Point} from "../../vendor/fabric.min.mjs?v=20261201i";
+import {applyPfx} from "./photofx.js?v=20261201i";
 const RATIOS=[["Libre",0],["1:1",1],["4:5",4/5],["3:4",3/4],["9:16",9/16],["16:9",16/9]];
 const MIN=16,HIT=12;
 const HS={nw:[0,0],n:[.5,0],ne:[1,0],e:[1,.5],se:[1,1],s:[.5,1],sw:[0,1],w:[0,.5]};

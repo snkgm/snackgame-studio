@@ -1,9 +1,9 @@
-import {modal,toast,esc} from "../app/ui.js?v=20261201h";
-import {cutoutFor,uploadOriginal} from "../img/matting.js?v=20261201h";
-import {extractPalette} from "../img/color.js?v=20261201h";
-import {store} from "../app/store.js?v=20261201h";
-import {fetchProduct} from "../studio/gallery.js?v=20261201h";
-import {productSearchHtml,bindProductSearch} from "../studio/productSearch.js?v=20261201h";
+import {modal,toast,esc} from "../app/ui.js?v=20261201i";
+import {cutoutFor,uploadOriginal} from "../img/matting.js?v=20261201i";
+import {extractPalette} from "../img/color.js?v=20261201i";
+import {store} from "../app/store.js?v=20261201i";
+import {fetchProduct} from "../studio/gallery.js?v=20261201i";
+import {productSearchHtml,bindProductSearch} from "../studio/productSearch.js?v=20261201i";
 const img=u=>new Promise((res,rej)=>{const i=new Image();i.crossOrigin="anonymous";i.onload=()=>res(i);i.onerror=()=>rej(new Error("No se pudo cargar la imagen"));i.src=u});
 export async function applyProductImage(ed,{orig,blob,remove,method,tol,holes,force,target,slot=1},onProgress){
   const isProd=!target||target.role==="product",n=target?(target.slot||1):slot;

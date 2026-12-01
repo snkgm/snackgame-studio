@@ -1,9 +1,19 @@
-import {db} from "../app/db.js?v=20261201h";
+import {db} from "../app/db.js?v=20261201i";
 export const REPEAT_DAYS=60;
 const DAY=864e5,norm=s=>String(s||"").toLowerCase().replace(/\s+/g," ").trim();
 export const handleOf=u=>{const m=/\/products\/([^/?#]+)/.exec(u||"");return m?m[1].replace(/\.json$/,""):""};
+const fetchPub=()=>db.list("posts","select=id,title,product_id,thumb_url,updated_at,campaign_id,meta:assets->meta&status=eq.published&order=updated_at.desc&limit=2000");
+export async function loadUploads(){
+  const rows=await fetchPub(),map=new Map();
+  for(const p of rows){
+    const m=p.meta||{},at=new Date(m.published_at||p.updated_at).getTime(),name=String(p.title||"").replace(/ · [^·]+$/,""),pk=p.product_id||norm(name),cid=p.campaign_id||(m.list&&m.list.id)||"",gk=cid||"-",k=gk+"|"+pk,e=map.get(k);
+    if(!e)map.set(k,{gk,cid:p.campaign_id||"",gname:(m.list&&m.list.name)||"",handle:p.product_id||"",name,thumb:p.thumb_url,at,n:1});
+    else{e.n++;if(at>e.at){e.at=at;e.thumb=p.thumb_url||e.thumb}if(!e.gname&&m.list)e.gname=m.list.name||""}
+  }
+  return [...map.values()];
+}
 export async function loadHistory(){
-  const rows=await db.list("posts","select=id,title,product_id,thumb_url,updated_at,meta:assets->meta&status=eq.published&order=updated_at.desc&limit=2000");
+  const rows=await fetchPub();
   const map=new Map();
   for(const p of rows){
     const m=p.meta||{},at=new Date(m.published_at||p.updated_at).getTime(),name=String(p.title||"").replace(/ · [^·]+$/,""),key=p.product_id||norm(name),e=map.get(key);

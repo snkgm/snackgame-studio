@@ -1,6 +1,6 @@
-import {I} from "../app/icons.js?v=20261201h";
-import {ActiveSelection} from "../../vendor/fabric.min.mjs?v=20261201h";
-import {modal,toast,openMenu} from "../app/ui.js?v=20261201h";
+import {I} from "../app/icons.js?v=20261201i";
+import {ActiveSelection} from "../../vendor/fabric.min.mjs?v=20261201i";
+import {modal,toast,openMenu} from "../app/ui.js?v=20261201i";
 let LID=0;
 const TH=new WeakMap();
 const thumb=o=>{
