@@ -1,12 +1,12 @@
-import {store} from "../app/store.js?v=20261201a";
-import {db} from "../app/db.js?v=20261201a";
-import {esc,toast,modal} from "../app/ui.js?v=20261201a";
-import {I} from "../app/icons.js?v=20261201a";
-import {renderBackground,BG_DEFAULT,GRAD_DEFAULT,GRAD_PRESETS,gradCss} from "../img/background.js?v=20261201a";
-import {extractPalette} from "../img/color.js?v=20261201a";
-import {FX_DEFAULT} from "../img/fx.js?v=20261201a";
-import {hashKey} from "../img/matting.js?v=20261201a";
-import {searchBackgrounds,getKey,setKey} from "../img/bgsearch.js?v=20261201a";
+import {store} from "../app/store.js?v=20261201b";
+import {db} from "../app/db.js?v=20261201b";
+import {esc,toast,modal} from "../app/ui.js?v=20261201b";
+import {I} from "../app/icons.js?v=20261201b";
+import {renderBackground,BG_DEFAULT,GRAD_DEFAULT,GRAD_PRESETS,gradCss} from "../img/background.js?v=20261201b";
+import {extractPalette} from "../img/color.js?v=20261201b";
+import {FX_DEFAULT} from "../img/fx.js?v=20261201b";
+import {hashKey} from "../img/matting.js?v=20261201b";
+import {searchBackgrounds,getKey,setKey} from "../img/bgsearch.js?v=20261201b";
 const rng=(k,l,min,max)=>`<div class="field"><label for="b-${k}">${l}</label><input type="range" id="b-${k}" data-b="${k}" min="${min}" max="${max}"></div>`;
 const fxv=(path,def)=>path.split(".").reduce((a,k)=>a&&a[k],def);
 const fr=(p,l,min,max)=>`<div class="field"><label for="fx-${p}">${l}</label><input type="range" id="fx-${p}" data-fx="${p}" min="${min}" max="${max}"></div>`;
@@ -59,7 +59,7 @@ ${rng("lum","Luminosidad",-60,60)}${rng("sat","Saturación",-100,100)}${rng("tex
 <div class="row"><button class="btn btn--sm" data-gdup>Duplicar punto</button><button class="btn btn--sm" data-gdel${g.stops.length<=2?" disabled":""}>Eliminar punto</button></div>
 ${g.type==="linear"?`<div class="field"><label for="g-a">Dirección: <b id="g-av">${g.angle}</b>°</label><input type="range" id="g-a" data-g="angle" min="0" max="360" value="${g.angle}"></div>`:`<div class="field"><label for="g-x">Centro X</label><input type="range" id="g-x" data-g="cx" min="0" max="100" value="${g.cx}"></div><div class="field"><label for="g-y">Centro Y</label><input type="range" id="g-y" data-g="cy" min="0" max="100" value="${g.cy}"></div>`}
 <div class="field"><label>Presets</label><div class="gpres">${GRAD_PRESETS.map((p,i)=>`<button type="button" class="gpre" data-gpre="${i}" title="${p.n}" aria-label="${p.n}" style="background:${gradCss(p.g)}"></button>`).join("")}</div></div>`;
-    const imgB=`<div class="field"><label>Adaptación</label><div class="seg" id="bg-fit">${[["cover","Cubrir"],["contain","Sin recortar"],["manual","Manual"]].map(([k,l])=>`<button data-fit="${k}" class="${(c.imgFit||"cover")===k?"is-on":""}">${l}</button>`).join("")}</div></div>
+    const imgB=`<div class="field"><label>Adaptación</label><div class="seg" id="bg-fit">${[["cover","Cubrir"],["contain","Sin recortar"]].map(([k,l])=>`<button data-fit="${k}" class="${(c.imgFit||"cover")===k?"is-on":""}">${l}</button>`).join("")}</div></div>
 ${c.img?`<div class="row"><button class="btn btn--sm" data-act="separate" title="Vuelve a ser una capa de imagen independiente">Separar imagen del fondo</button></div>`:""}
 <div class="field"><label>Biblioteca <button class="btn btn--ghost btn--sm" data-act="upload">${I.upload}Subir</button></label></div>
 <div class="row"><select class="select" id="b-tag" aria-label="Categoría"><option value="">Todas</option>${tags.map(t=>`<option${t===tag?" selected":""}>${esc(t)}</option>`).join("")}</select><button class="btn btn--sm" data-act="save-cur" title="Guardar el fondo actual en la biblioteca">Guardar actual</button></div>
