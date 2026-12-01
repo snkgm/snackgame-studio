@@ -1,7 +1,7 @@
-import {modal,toast} from "../app/ui.js?v=20261201j";
-import {Point} from "../../vendor/fabric.min.mjs?v=20261201j";
-import {applyProductImage} from "./product.js?v=20261201j";
-import {uploadOriginal} from "../img/matting.js?v=20261201j";
+import {modal,toast} from "../app/ui.js?v=20261201k";
+import {Point} from "../../vendor/fabric.min.mjs?v=20261201k";
+import {applyProductImage} from "./product.js?v=20261201k";
+import {uploadOriginal} from "../img/matting.js?v=20261201k";
 const RATIOS=[["Libre",0],["1:1",1],["4:5",4/5],["3:4",3/4],["9:16",9/16],["16:9",16/9]];
 const MIN=16,HIT=12;
 const HS={nw:[0,0],n:[.5,0],ne:[1,0],e:[1,.5],se:[1,1],s:[.5,1],sw:[0,1],w:[0,.5]};
@@ -15,7 +15,7 @@ export function openCrop(ed,o,done){
 <div class="ptc__side"><div class="field"><label>Proporción</label><div class="seg" id="cr-r">${RATIOS.map(([l,v],i)=>`<button type="button" data-i="${i}" class="${i===0?"is-on":""}">${l}</button>`).join("")}</div></div>
 <div class="field"><label>Tamaño del corte: <b id="cr-sz"></b></label></div>
 <button class="btn" type="button" data-a="full">Imagen completa</button>
-<p class="hint">Arrastra el recuadro para moverlo y los tiradores para cambiar su tamaño. Después puedes volver atrás con «Recuperar encuadre original».</p></div></div>`;
+<p class="hint">Arrastra el recuadro para moverlo y los tiradores para cambiar su tamaño. Después puedes volver atrás con «Deshacer corte».</p></div></div>`;
   const m=modal("Cortar imagen",html,{ok:"Aplicar corte",wide:true,onOk:async()=>{
     const x=Math.round(R.x),y=Math.round(R.y),w=Math.max(MIN,Math.round(R.w)),h=Math.max(MIN,Math.round(R.h));
     const t=toast("Cortando imagen…",{ms:600000});

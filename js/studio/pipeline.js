@@ -1,9 +1,9 @@
-import {db} from "../app/db.js?v=20261201j";
-import {store} from "../app/store.js?v=20261201j";
-import {fmtById} from "../app/formats.js?v=20261201j";
-import {composeMulti} from "./compose.js?v=20261201j";
-import {fetchProduct,validateGallery,usable,Fatal} from "./gallery.js?v=20261201j";
-import {cutoutFor,mattingInfo} from "../img/matting.js?v=20261201j";
+import {db} from "../app/db.js?v=20261201k";
+import {store} from "../app/store.js?v=20261201k";
+import {fmtById} from "../app/formats.js?v=20261201k";
+import {composeMulti} from "./compose.js?v=20261201k";
+import {fetchProduct,validateGallery,usable,Fatal} from "./gallery.js?v=20261201k";
+import {cutoutFor,mattingInfo} from "../img/matting.js?v=20261201k";
 const ext=b=>(b.type.split("/")[1]||"jpg").replace("jpeg","jpg");
 export const STAGES={pending:"Pendiente",downloading:"Descargando fotografías",removing_bg:"Eliminando fondo",analyzing:"Analizando colores",background:"Generando fondo",composing:"Componiendo imágenes",saving:"Guardando",scheduled:"Programada",error:"Error",cancelled:"Cancelada"};
 function limitWarnings(tpl,prod){
