@@ -1,4 +1,4 @@
-import {db} from "../app/db.js?v=20261201i";
+import {db} from "../app/db.js?v=20261201j";
 export const REPEAT_DAYS=60;
 const DAY=864e5,norm=s=>String(s||"").toLowerCase().replace(/\s+/g," ").trim();
 export const handleOf=u=>{const m=/\/products\/([^/?#]+)/.exec(u||"");return m?m[1].replace(/\.json$/,""):""};

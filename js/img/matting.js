@@ -1,8 +1,8 @@
-import {db,publicUrl} from "../app/db.js?v=20261201i";
+import {db,publicUrl} from "../app/db.js?v=20261201j";
 let worker,seq=0,noMain=false;const waits=new Map();
 function getWorker(){
   if(worker)return worker;
-  worker=new Worker(new URL("./matting.worker.js?v=20261201i",import.meta.url),{type:"module"});
+  worker=new Worker(new URL("./matting.worker.js?v=20261201j",import.meta.url),{type:"module"});
   worker.onmessage=e=>{const w=waits.get(e.data.id);if(!w)return;if(e.data.progress){w.onp?.(e.data.progress);return}waits.delete(e.data.id);e.data.error?w.rej(new Error(e.data.error)):w.res(e.data)};
   worker.onerror=e=>{waits.forEach(w=>w.rej(new Error("El modelo no se pudo iniciar")));waits.clear();worker=null};
   return worker;
@@ -130,9 +130,9 @@ export function boxMask(c){
 export async function uploadCut(blob){
   const key=await sha1(await blob.arrayBuffer());return db.upload(`cut/pt-${key}.png`,blob);
 }
-export const mattingInfo={method:""};
+export const mattingInfo={method:"",fallback:""};
 export async function removeBackground(blob,onProgress,method="auto",opt={}){
-  const c=await toBitmapCanvas(blob);
+  const c=await toBitmapCanvas(blob);mattingInfo.fallback="";
   let mask=(opt.box??(method==="ai"||method==="smart"))?boxMask(c):null;mattingInfo.method=mask?"caja":"";
   if(!mask){mask=(method==="ai"||method==="smart")?null:flatMask(c,opt.tol??mattingDefaults.tol,opt.holes??mattingDefaults.holes);mattingInfo.method=mask?"plano":"ia"}
   if(!mask&&globalThis.__cutServiceUrl){
@@ -150,7 +150,7 @@ export async function removeBackground(blob,onProgress,method="auto",opt={}){
       const run=only=>new Promise((res,rej)=>{const i2=++seq;waits.set(i2,{res,rej,onp:onProgress});getWorker().postMessage({id:i2,blob:small,only})});
       let res;try{res=await run(noMain?"ORMBG":undefined)}catch(e){if(noMain)throw e;noMain=true;try{worker?.terminate()}catch{}worker=null;onProgress?.("Modelo principal falló; usando el alternativo…");res=await run("ORMBG")}
       mask=res.mask;
-    }catch(e){if(method!=="smart")throw e;mask=null}
+    }catch(e){if(method==="ai"){if(!outline(c))throw new Error("La IA no respondió y el fondo no es liso. Corta la imagen al producto o usa «Por puntos».");mattingInfo.fallback="ia"}else if(method!=="smart")throw e;mask=null}
     if(mask)    {mask=solidify(mask,c.width,c.height);if(mattingInfo.method!=="birefnet")mask=completeWithSilhouette(mask,c);
     }
     if(!mask){mask=flatMask(c,opt.tol??mattingDefaults.tol,opt.holes??mattingDefaults.holes);mattingInfo.method="plano"}
@@ -200,6 +200,13 @@ export function completeWithSilhouette(mask,c){
         const nb=[x>0?i-1:-1,x<w-1?i+1:-1,i>=w?i-w:-1,i<N-w?i+w:-1];
         for(const j of nb){if(j<0){outs++;continue}if(Fm[j]){if(!lb[j]){lb[j]=id2;stk2.push(j)}}else if(bin[j])ins++;else outs++}}
       if(mem.length>=4&&ins>=outs*1.5)for(const i of mem)out[i]=255}
+    const L=new Int32Array(N),CA=[0],CV=[0],s3=[];let k=0;
+    for(let i0=0;i0<N;i0++){if(!o.G[i0]||L[i0])continue;k++;let a=0,v=0;s3.length=0;s3.push(i0);L[i0]=k;
+      while(s3.length){const i=s3.pop(),x=i%w;a++;if(out[i]>128)v++;
+        if(x>0&&o.G[i-1]&&!L[i-1]){L[i-1]=k;s3.push(i-1)}if(x<w-1&&o.G[i+1]&&!L[i+1]){L[i+1]=k;s3.push(i+1)}
+        if(i>=w&&o.G[i-w]&&!L[i-w]){L[i-w]=k;s3.push(i-w)}if(i<N-w&&o.G[i+w]&&!L[i+w]){L[i+w]=k;s3.push(i+w)}}
+      CA.push(a);CV.push(v)}
+    for(let i=0;i<N;i++){const q=L[i];if(q&&(CV[q]>=CA[q]*.15||CA[q]>=N*.04))out[i]=255}
     return out;
   }catch{return mask}
 }
@@ -209,10 +216,10 @@ const exists=async u=>{try{return (await fetch(u,{method:"HEAD"})).ok}catch{retu
 export async function cutoutFor(srcUrl,{blob,onProgress,method="smart",tol,holes,force}={}){
   const t=tol??mattingDefaults.tol,h=holes??mattingDefaults.holes;
   const key=await sha1(srcUrl);const path=`cut/${key}-d15${method==="smart"?"-sm":""}${method==="ai"?"-ai":`${t!==10?"-t"+t:""}${h?"":"-nh"}`}.png`;const url=publicUrl(path);
-  if(!force&&await exists(url))return url;
+  if(!force&&await exists(url)){mattingInfo.fallback="";return url}
   const b=blob||await (await fetch(srcUrl,{mode:"cors"})).blob();
   const cut=await removeBackground(b,onProgress,method,{tol:t,holes:h});
-  return db.upload(path,cut);
+  return db.upload(mattingInfo.fallback?path.replace(".png","-fb.png"):path,cut);
 }
 export async function uploadOriginal(file){
   const key=await sha1(await file.arrayBuffer());const ext=(file.type.split("/")[1]||"png").replace("jpeg","jpg");

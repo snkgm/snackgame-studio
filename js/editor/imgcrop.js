@@ -1,6 +1,7 @@
-import {modal,toast} from "../app/ui.js?v=20261201i";
-import {Point} from "../../vendor/fabric.min.mjs?v=20261201i";
-import {applyPfx} from "./photofx.js?v=20261201i";
+import {modal,toast} from "../app/ui.js?v=20261201j";
+import {Point} from "../../vendor/fabric.min.mjs?v=20261201j";
+import {applyProductImage} from "./product.js?v=20261201j";
+import {uploadOriginal} from "../img/matting.js?v=20261201j";
 const RATIOS=[["Libre",0],["1:1",1],["4:5",4/5],["3:4",3/4],["9:16",9/16],["16:9",16/9]];
 const MIN=16,HIT=12;
 const HS={nw:[0,0],n:[.5,0],ne:[1,0],e:[1,.5],se:[1,1],s:[.5,1],sw:[0,1],w:[0,.5]};
@@ -15,12 +16,20 @@ export function openCrop(ed,o,done){
 <div class="field"><label>Tamaño del corte: <b id="cr-sz"></b></label></div>
 <button class="btn" type="button" data-a="full">Imagen completa</button>
 <p class="hint">Arrastra el recuadro para moverlo y los tiradores para cambiar su tamaño. Después puedes volver atrás con «Recuperar encuadre original».</p></div></div>`;
-  const m=modal("Cortar imagen",html,{ok:"Aplicar corte",wide:true,onOk:()=>{
+  const m=modal("Cortar imagen",html,{ok:"Aplicar corte",wide:true,onOk:async()=>{
     const x=Math.round(R.x),y=Math.round(R.y),w=Math.max(MIN,Math.round(R.w)),h=Math.max(MIN,Math.round(R.h));
-    const ox=o.cropX||0,oy=o.cropY||0,P=new Point((x+w/2)-ox-o.width/2,(y+h/2)-oy-o.height/2).transform(o.calcTransformMatrix());
-    o.set({cropX:x,cropY:y,width:w,height:h});
-    o.setPositionByOrigin(P,"center","center");
-    applyPfx(o);o.setCoords();ed.canvas.requestRenderAll();ed.commit();done?.();toast("Imagen cortada");
+    const t=toast("Cortando imagen…",{ms:600000});
+    try{
+      const c=document.createElement("canvas");c.width=w;c.height=h;const g2=c.getContext("2d",{willReadFrequently:true});g2.drawImage(el,x,y,w,h,0,0,w,h);
+      const d=g2.getImageData(0,0,w,h).data;let alpha=false;for(let i=3;i<d.length;i+=4)if(d[i]<250){alpha=true;break}
+      const blob=await new Promise(r=>c.toBlob(r,alpha?"image/png":"image/jpeg",.95)),url=await uploadOriginal(blob);
+      const ox=o.cropX||0,oy=o.cropY||0,P=new Point((x+w/2)-ox-o.width/2,(y+h/2)-oy-o.height/2).transform(o.calcTransformMatrix()),sx=o.scaleX,sy=o.scaleY;
+      const base=o.cropBase||{orig:o.orig||o.getSrc(),src:o.getSrc(),rect:{x,y,w,h,W:nw,H:nh}};
+      await applyProductImage(ed,{orig:url,remove:false,target:o});
+      o.cropBase=base;
+      if(o.role!=="product"){o.set({scaleX:sx,scaleY:sy});o.setPositionByOrigin(P,"center","center")}
+      o.setCoords();ed.canvas.requestRenderAll();ed.commit();done?.();t.close();toast("Imagen cortada");
+    }catch(e){t.close();throw e}
   }});
   const $=q=>m.el.querySelector(q),st=$("#cr-st"),cv=$("#cr-c"),g=cv.getContext("2d");let dpr=1;
   const toS=(x,y)=>[x*S.s+S.ox,y*S.s+S.oy],toI=(x,y)=>[(x-S.ox)/S.s,(y-S.oy)/S.s];
@@ -111,4 +120,16 @@ export function openCrop(ed,o,done){
   new ResizeObserver(()=>resize()).observe(st);
   resize();
   return m;
+}
+
+export async function uncrop(ed,o){
+  const b=o.cropBase;if(!b)return false;
+  o.cropBase=null;
+  const c0=o.getCenterPoint(),sx=o.scaleX,sy=o.scaleY,r=b.rect;
+  if(o.role==="product")await ed.setProductImage(b.src,{orig:b.orig,slot:o.slot||1,target:o});
+  else{
+    await ed.replaceImage(o,b.src,{orig:b.orig});o.set({scaleX:sx,scaleY:sy});
+    if(r){const pm=new Point((r.x+r.w/2)-r.W/2,(r.y+r.h/2)-r.H/2).transform(o.calcTransformMatrix());o.setPositionByOrigin(o.getCenterPoint().add(c0.subtract(pm)),"center","center")}
+  }
+  o.setCoords();ed.canvas.requestRenderAll();ed.commit();return true;
 }

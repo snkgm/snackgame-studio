@@ -1,20 +1,20 @@
-import {toggleCaps,toggleNoFill,toggleAutoFit,autoFit,isClear} from "./textfx.js?v=20261201i";
-import {I} from "../app/icons.js?v=20261201i";
-import {esc} from "../app/ui.js?v=20261201i";
-import {FONTS,loadFont} from "../app/fonts.js?v=20261201i";
-import {FORMATS} from "../app/formats.js?v=20261201i";
-import {safeOf} from "../studio/skeleton.js?v=20261201i";
-import {mountBgPanel} from "./bgpanel.js?v=20261201i";
-import {applyProductImage,openProductPicker,restoreOriginal} from "./product.js?v=20261201i";
-import {toast} from "../app/ui.js?v=20261201i";
-import {mattingDefaults} from "../img/matting.js?v=20261201i";
-import {store} from "../app/store.js?v=20261201i";
-import {FIELDS,BLENDS} from "./editor.js?v=20261201i";
-import {enhance} from "./accordion.js?v=20261201i";
-import {saveSnap} from "./snap.js?v=20261201i";
-import {TEXT_STYLES,restyle} from "./textstyles.js?v=20261201i";
-import {PF_PRESETS,CATS,getPfx,setPfx,undoPfx,resetCat,resetAll,applyPreset,applyPfx} from "./photofx.js?v=20261201i";
-import {Shadow} from "../../vendor/fabric.min.mjs?v=20261201i";
+import {toggleCaps,toggleNoFill,toggleAutoFit,autoFit,isClear} from "./textfx.js?v=20261201j";
+import {I} from "../app/icons.js?v=20261201j";
+import {esc} from "../app/ui.js?v=20261201j";
+import {FONTS,loadFont} from "../app/fonts.js?v=20261201j";
+import {FORMATS} from "../app/formats.js?v=20261201j";
+import {safeOf} from "../studio/skeleton.js?v=20261201j";
+import {mountBgPanel} from "./bgpanel.js?v=20261201j";
+import {applyProductImage,openProductPicker,restoreOriginal} from "./product.js?v=20261201j";
+import {toast} from "../app/ui.js?v=20261201j";
+import {mattingDefaults,mattingInfo} from "../img/matting.js?v=20261201j";
+import {store} from "../app/store.js?v=20261201j";
+import {FIELDS,BLENDS} from "./editor.js?v=20261201j";
+import {enhance} from "./accordion.js?v=20261201j";
+import {saveSnap} from "./snap.js?v=20261201j";
+import {TEXT_STYLES,restyle} from "./textstyles.js?v=20261201j";
+import {PF_PRESETS,CATS,getPfx,setPfx,undoPfx,resetCat,resetAll,applyPreset,applyPfx} from "./photofx.js?v=20261201j";
+import {Shadow} from "../../vendor/fabric.min.mjs?v=20261201j";
 const num=(k,l,extra="")=>`<div class="field"><label for="i-${k}">${l}</label><input class="input" type="number" id="i-${k}" data-k="${k}" ${extra}></div>`;
 const rng=(k,l,min,max,step=1)=>`<div class="field"><label for="i-${k}">${l}</label><input type="range" id="i-${k}" data-k="${k}" min="${min}" max="${max}" step="${step}"></div>`;
 const rnum=(k,l,pct)=>`<div class="field"><label for="r-${k}">${l}</label><input class="input" type="number" id="r-${k}" data-r="${k}"${pct?" data-pct":""} step="${pct?1:"any"}"></div>`;
@@ -66,7 +66,7 @@ const prx=k=>`<div class="field px"><label for="i-px_${k}">${PXL[k][0]}</label><
 const rst=(c,l="Restablecer categoría")=>`<button class="btn btn--ghost btn--sm" data-pact="pxcat" data-c="${c}">${l}</button>`;
 const photoHtml=o=>sec("Ajustes básicos",CATS.A.map(prx).join("")+rst("A"),"px-a")
 +sec("Filtros",`<div class="gpres px__f">${PF_PRESETS.map(([n],i)=>`<button type="button" class="btn btn--sm${(o.pfx&&o.pfx.preset===i)?" is-on":""}" data-pact="pxpre" data-i="${i}">${n}</button>`).join("")}</div><span class="hint">Se pueden afinar con los ajustes después.</span>`,"px-b")
-+sec("Recorte y encuadre",`${cutable(o)?"":`<button class="btn btn--sm" data-pact="crop">Cortar imagen…</button>`}<div class="row">${num("cropX","Izq.","min=0")}${num("cropY","Arriba","min=0")}</div><div class="row">${num("cropW","Ancho","min=1")}${num("cropH","Alto","min=1")}</div><div class="row"><button class="btn btn--sm" data-pact="rot90">Rotar 90°</button><button class="btn btn--sm" data-pact="flipx">Voltear ↔</button></div><div class="row"><button class="btn btn--sm" data-pact="flipy">Voltear ↕</button><button class="btn btn--sm" data-pact="ovfit">Ajustar al lienzo</button></div><button class="btn btn--sm" data-pact="recrop">Recuperar encuadre original</button>`,"px-c")
++sec("Recorte y encuadre",`${cutable(o)?"":`<button class="btn btn--sm" data-pact="crop">Cortar imagen…</button>`}<div class="row">${num("cropX","Izq.","min=0")}${num("cropY","Arriba","min=0")}</div><div class="row">${num("cropW","Ancho","min=1")}${num("cropH","Alto","min=1")}</div><div class="row"><button class="btn btn--sm" data-pact="rot90">Rotar 90°</button><button class="btn btn--sm" data-pact="flipx">Voltear ↔</button></div><div class="row"><button class="btn btn--sm" data-pact="flipy">Voltear ↕</button><button class="btn btn--sm" data-pact="ovfit">Ajustar al lienzo</button></div><button class="btn btn--sm" data-pact="recrop">${o.cropBase?"Deshacer corte":"Recuperar encuadre original"}</button>`,"px-c")
 +sec("Apariencia",`${rng("opacity","Opacidad",0,100)}${prx("round")}<div class="row">${col("stroke","Borde")}${num("strokeWidth","Grosor","min=0")}</div><button class="btn btn--sm" data-pact="glow">Resplandor</button>`,"px-d")
 +sec("Efectos",["vig","grain","duo"].map(prx).join("")+`<div class="row">${`<div class="field"><label for="i-duoA">Duotono A</label><input class="input" type="color" id="i-duoA" data-k="px_duoA"></div><div class="field"><label for="i-duoB">Duotono B</label><input class="input" type="color" id="i-duoB" data-k="px_duoB"></div>`}</div>`+rst("E","Restablecer efectos"),"px-e")
 +sec("Restablecer",`<div class="row"><button class="btn btn--sm" data-pact="pxundo">Deshacer último ajuste</button><button class="btn btn--sm" data-pact="pxall">Recuperar originales</button></div><span class="hint">La imagen original nunca se modifica.</span>`,"px-f");
@@ -238,14 +238,14 @@ export function mountInspector(root,ed,onFormat,getFmt=()=>FORMATS[0],afterProdu
         else if(pa==="pxundo"){undoPfx(o);ed.commit();key="";render()}
         else if(pa==="pxall"){resetAll(o);if(o.__cropOrig)Object.assign(o,{});ed.commit();key="";render()}
         else if(pa==="rot90"){o.set("angle",((o.angle||0)+90)%360);o.setCoords();ed.commit()}
-        else if(pa==="recrop"){const el=o.getElement(),nw=el.naturalWidth||el.width,nh=el.naturalHeight||el.height,dw=o.width*o.scaleX;o.set({cropX:0,cropY:0,width:nw,height:nh,scaleX:dw/nw,scaleY:dw/nw});applyPfx(o);o.setCoords();ed.commit();key="";render()}
+        else if(pa==="recrop"){if(o.cropBase){const {uncrop}=await import("./imgcrop.js?v=20261201j");await uncrop(ed,o);key="";render();return}const el=o.getElement(),nw=el.naturalWidth||el.width,nh=el.naturalHeight||el.height,dw=o.width*o.scaleX;o.set({cropX:0,cropY:0,width:nw,height:nh,scaleX:dw/nw,scaleY:dw/nw});applyPfx(o);o.setCoords();ed.commit();key="";render()}
         else if(pa==="glow"){o.set("shadow",new Shadow({color:"#ffffff",blur:60,offsetX:0,offsetY:0}));ed.commit();key="";render()}
         else if(pa==="flipx"){o.set("flipX",!o.flipX);ed.commit()}
         else if(pa==="flipy"){o.set("flipY",!o.flipY);ed.commit()}
         else if(pa==="fxreset"){ed.setFx(o,{bright:0,contrast:0,sat:0,blur:0});ed.commit();sync()}
-        else if(pa==="crop"){const {openCrop}=await import("./imgcrop.js?v=20261201i");openCrop(ed,o,()=>{key="";render()})}
-        else if(pa==="points"){const {openPointsCut}=await import("./ptcut.js?v=20261201i");await openPointsCut(ed,o)}
-        else if(pa==="remove"||pa==="remove-ai"){const t=toast("Quitando fondo…",{ms:600000});try{await applyProductImage(ed,{orig:o.orig||o.getSrc(),remove:true,method:pa==="remove-ai"?"ai":"auto",target:o},m=>{t.querySelector("span").textContent=m})}finally{t.close()}}
+        else if(pa==="crop"){const {openCrop}=await import("./imgcrop.js?v=20261201j");openCrop(ed,o,()=>{key="";render()})}
+        else if(pa==="points"){const {openPointsCut}=await import("./ptcut.js?v=20261201j");await openPointsCut(ed,o)}
+        else if(pa==="remove"||pa==="remove-ai"){const t=toast("Quitando fondo…",{ms:600000});try{await applyProductImage(ed,{orig:o.orig||o.getSrc(),remove:true,method:pa==="remove-ai"?"ai":"auto",target:o},m=>{t.querySelector("span").textContent=m});if(mattingInfo.fallback)toast("La IA falló: usé el recorte por color. Si queda mal, corta la imagen al producto o usa «Por puntos».")}finally{t.close()}}
         else if(pa==="orig"){await restoreOriginal(ed,o)}
         else if(pa==="change")openProductPicker(ed,afterProduct,{slot:o.slot||1});
         else if(pa==="apply"){ed.placeProduct(o);ed.commit()}

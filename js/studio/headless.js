@@ -1,5 +1,5 @@
-import {Editor} from "../editor/editor.js?v=20261201i";
-import {loadAllFonts} from "../app/fonts.js?v=20261201i";
+import {Editor} from "../editor/editor.js?v=20261201j";
+import {loadAllFonts} from "../app/fonts.js?v=20261201j";
 export async function withHeadless(fn){
   await loadAllFonts();
   const host=document.createElement("div");host.style.cssText="position:fixed;left:-99999px;top:0;width:600px;height:600px;pointer-events:none";
