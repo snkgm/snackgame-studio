@@ -1,8 +1,8 @@
-import {withHeadless} from "./headless.js?v=20261201d";
-import {buildSkeleton} from "./skeleton.js?v=20261201d";
-import {fmtById} from "../app/formats.js?v=20261201d";
-import {cutoutFor} from "../img/matting.js?v=20261201d";
-import {extractPalette} from "../img/color.js?v=20261201d";
+import {withHeadless} from "./headless.js?v=20261201e";
+import {buildSkeleton} from "./skeleton.js?v=20261201e";
+import {fmtById} from "../app/formats.js?v=20261201e";
+import {cutoutFor} from "../img/matting.js?v=20261201e";
+import {extractPalette} from "../img/color.js?v=20261201e";
 const loadImg=u=>new Promise((res,rej)=>{const i=new Image();i.crossOrigin="anonymous";i.onload=()=>res(i);i.onerror=()=>rej(new Error("No se pudo cargar la imagen del producto"));i.src=u});
 export async function composePost({tplData,fmtId,product,names,blob,onProgress,cutUrl,bgOverride}){
   const fmt=fmtById(fmtId);
@@ -30,14 +30,25 @@ export async function composePost({tplData,fmtId,product,names,blob,onProgress,c
     return {data:ed.toData(),product:ed.product,thumb,cutUrl:prodUrl};
   });
 }
+async function fillRatio(u){
+  const i=await loadImg(u),k=Math.min(1,160/Math.max(i.naturalWidth,i.naturalHeight)),w=Math.max(1,Math.round(i.naturalWidth*k)),h=Math.max(1,Math.round(i.naturalHeight*k));
+  const c=document.createElement("canvas");c.width=w;c.height=h;const x=c.getContext("2d",{willReadFrequently:true});x.drawImage(i,0,0,w,h);
+  const d=x.getImageData(0,0,w,h).data;let n=0;for(let j=3;j<d.length;j+=4)if(d[j]>12)n++;return n/(w*h);
+}
 const grp=(a,n)=>{const g=[];for(let i=0;i<a.length;i+=n)g.push(a.slice(i,i+n));return g};
 export async function composeMulti({tplData,fmtId,product,names,cutUrls:allCuts,origs:allOrigs,bgOverride,onStage}){
   const fmt={...fmtById(fmtId)};
   let base=tplData||await buildSkeleton(fmtId,names);
   const c0=base.slides&&base.slides.length?base.slides[0]:base.c;
   const per=Math.max(1,...((c0&&c0.objects)||[]).filter(o=>o.role==="product").map(o=>o.slot||1));
-  const ord=base.cfg&&base.cfg.photoOrder,sw=g=>ord&&g.length>1&&ord.length===g.length?ord.map(i=>g[i-1]).filter(Boolean):g;
-  const cutUrls=grp(allCuts,per).map(sw),origs=allOrigs&&grp(allOrigs,per).map(sw),multi=cutUrls.length>1;
+  const ord=base.cfg&&base.cfg.photoOrder,cutUrls=grp(allCuts,per),origs=allOrigs&&grp(allOrigs,per);
+  for(let i=0;i<cutUrls.length;i++){
+    const g=cutUrls[i];let sw=false;
+    if(ord==="auto"&&g.length===2){const f=await Promise.all(g.map(fillRatio));sw=f[0]>f[1]+.03}
+    else if(Array.isArray(ord)&&ord.length===2&&g.length===2)sw=ord[0]===2;
+    if(sw){cutUrls[i]=g.slice().reverse();if(origs)origs[i]=origs[i].slice().reverse()}
+  }
+  const multi=cutUrls.length>1;
   const ts=multi&&base.slides&&base.slides.length>1?base.slides:null;
   base={...base,c:multi?undefined:c0,slides:multi?(ts?ts.slice(0,cutUrls.length):[c0]):undefined};
   if(multi)fmt.slides=true;

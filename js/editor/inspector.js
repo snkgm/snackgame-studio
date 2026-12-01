@@ -1,20 +1,20 @@
-import {toggleCaps,toggleNoFill,toggleAutoFit,autoFit,isClear} from "./textfx.js?v=20261201d";
-import {I} from "../app/icons.js?v=20261201d";
-import {esc} from "../app/ui.js?v=20261201d";
-import {FONTS,loadFont} from "../app/fonts.js?v=20261201d";
-import {FORMATS} from "../app/formats.js?v=20261201d";
-import {safeOf} from "../studio/skeleton.js?v=20261201d";
-import {mountBgPanel} from "./bgpanel.js?v=20261201d";
-import {applyProductImage,openProductPicker,restoreOriginal} from "./product.js?v=20261201d";
-import {toast} from "../app/ui.js?v=20261201d";
-import {mattingDefaults} from "../img/matting.js?v=20261201d";
-import {store} from "../app/store.js?v=20261201d";
-import {FIELDS,BLENDS} from "./editor.js?v=20261201d";
-import {enhance} from "./accordion.js?v=20261201d";
-import {saveSnap} from "./snap.js?v=20261201d";
-import {TEXT_STYLES,restyle} from "./textstyles.js?v=20261201d";
-import {PF_PRESETS,CATS,getPfx,setPfx,undoPfx,resetCat,resetAll,applyPreset,applyPfx} from "./photofx.js?v=20261201d";
-import {Shadow} from "../../vendor/fabric.min.mjs?v=20261201d";
+import {toggleCaps,toggleNoFill,toggleAutoFit,autoFit,isClear} from "./textfx.js?v=20261201e";
+import {I} from "../app/icons.js?v=20261201e";
+import {esc} from "../app/ui.js?v=20261201e";
+import {FONTS,loadFont} from "../app/fonts.js?v=20261201e";
+import {FORMATS} from "../app/formats.js?v=20261201e";
+import {safeOf} from "../studio/skeleton.js?v=20261201e";
+import {mountBgPanel} from "./bgpanel.js?v=20261201e";
+import {applyProductImage,openProductPicker,restoreOriginal} from "./product.js?v=20261201e";
+import {toast} from "../app/ui.js?v=20261201e";
+import {mattingDefaults} from "../img/matting.js?v=20261201e";
+import {store} from "../app/store.js?v=20261201e";
+import {FIELDS,BLENDS} from "./editor.js?v=20261201e";
+import {enhance} from "./accordion.js?v=20261201e";
+import {saveSnap} from "./snap.js?v=20261201e";
+import {TEXT_STYLES,restyle} from "./textstyles.js?v=20261201e";
+import {PF_PRESETS,CATS,getPfx,setPfx,undoPfx,resetCat,resetAll,applyPreset,applyPfx} from "./photofx.js?v=20261201e";
+import {Shadow} from "../../vendor/fabric.min.mjs?v=20261201e";
 const num=(k,l,extra="")=>`<div class="field"><label for="i-${k}">${l}</label><input class="input" type="number" id="i-${k}" data-k="${k}" ${extra}></div>`;
 const rng=(k,l,min,max,step=1)=>`<div class="field"><label for="i-${k}">${l}</label><input type="range" id="i-${k}" data-k="${k}" min="${min}" max="${max}" step="${step}"></div>`;
 const rnum=(k,l,pct)=>`<div class="field"><label for="r-${k}">${l}</label><input class="input" type="number" id="r-${k}" data-r="${k}"${pct?" data-pct":""} step="${pct?1:"any"}"></div>`;
@@ -129,7 +129,7 @@ export function mountInspector(root,ed,onFormat,getFmt=()=>FORMATS[0],afterProdu
       sec("Zonas seguras (px)",`<div class="row"><div class="field"><label for="s-t">Arriba</label><input class="input" type="number" id="s-t" data-safe="t" min="0" value="${sf.t}"></div><div class="field"><label for="s-b">Abajo</label><input class="input" type="number" id="s-b" data-safe="b" min="0" value="${sf.b}"></div></div><div class="row"><div class="field"><label for="s-l">Izquierda</label><input class="input" type="number" id="s-l" data-safe="l" min="0" value="${sf.l}"></div><div class="field"><label for="s-r">Derecha</label><input class="input" type="number" id="s-r" data-safe="r" min="0" value="${sf.r}"></div></div><span class="hint">Se dibujan con el botón Zonas. Las plantillas nuevas las respetan.</span>`)+
       sec("Ajuste magnético",`<label class="chk"><input type="checkbox" data-snap="on"${ed.snapCfg.on?" checked":""}> Activar al mover y redimensionar</label><div class="field"><label for="sn-tol">Tolerancia: <b id="sn-v">${ed.snapCfg.tol}</b> px</label><input type="range" id="sn-tol" data-snap="tol" min="2" max="24" value="${ed.snapCfg.tol}"></div><span class="hint">Mantén Alt al arrastrar para desactivarlo un momento.</span>`)+
       sec("Guías personalizadas",`<div class="row"><input class="input" type="number" id="g-x" placeholder="X (px)" aria-label="Posición X de la guía vertical"><button class="btn btn--sm" data-gadd="x">Guía vertical</button></div><div class="row"><input class="input" type="number" id="g-y" placeholder="Y (px)" aria-label="Posición Y de la guía horizontal"><button class="btn btn--sm" data-gadd="y">Guía horizontal</button></div><div class="glist">${(ed.cfg.guides||[]).map((g,i)=>`<span class="gtag">${g.x!=null?"X "+g.x:"Y "+g.y}<button data-gdel="${i}" aria-label="Quitar guía">${I.x}</button></span>`).join("")||'<span class="hint">Sin guías. Se guardan con la plantilla.</span>'}</div>`)+
-      sec("Plantilla",`<label class="chk"><input type="checkbox" data-cfg="removeBg"${!ed.cfg.product||ed.cfg.product.removeBg!==false?" checked":""}> Quitar el fondo del producto automáticamente</label>${ed.productLayer(2)?`<div class="field"><label for="i-order">Orden de las fotos de la ficha</label><select class="select" id="i-order" data-order><option value=""${ed.cfg.photoOrder?"":" selected"}>Foto 1 → Producto 1 · Foto 2 → Producto 2</option><option value="swap"${ed.cfg.photoOrder?" selected":""}>Foto 2 → Producto 1 · Foto 1 → Producto 2</option></select><span class="hint">En los Funko la foto 1 es la caja y la 2 es la figura sola. Invertido: la figura va de principal y la caja en pequeño.</span></div>`:""}<span class="hint">Selecciona una capa para editarla, o «Fondo» en la lista de capas.</span>`);
+      sec("Plantilla",`<label class="chk"><input type="checkbox" data-cfg="removeBg"${!ed.cfg.product||ed.cfg.product.removeBg!==false?" checked":""}> Quitar el fondo del producto automáticamente</label>${ed.productLayer(2)?`<div class="field"><label for="i-order">Orden de las fotos de la ficha</label><select class="select" id="i-order" data-order><option value="auto"${ed.cfg.photoOrder==="auto"?" selected":""}>Automático: la caja va a Producto 2</option><option value=""${ed.cfg.photoOrder?"":" selected"}>Foto 1 → Producto 1 · Foto 2 → Producto 2</option><option value="swap"${Array.isArray(ed.cfg.photoOrder)?" selected":""}>Foto 2 → Producto 1 · Foto 1 → Producto 2</option></select><span class="hint">En unos Funko la foto 1 es la caja y en otros la figura sola. Automático detecta la caja (la silueta más rectangular) y la pone pequeña; la figura va de principal.</span></div>`:""}<span class="hint">Selecciona una capa para editarla, o «Fondo» en la lista de capas.</span>`);
     }
     const t=isText(o),img=o.type.toLowerCase()==="image";
     return reorder(`<div class="insp__role">${esc(ROLE[o.role]||"Elemento")}<b>${esc(o.name||"")}</b></div>${(!t&&o.role==="overlay"?overlayHtml(o):"")}${t?textHtml(o):img?imageHtml(o)+(o.role==="product"&&(o.slot||1)===1&&getPreset()?sec("Preset del producto",`<button class="btn btn--sm" data-pact="preset" title="Guarda textos y fondo de este producto para reutilizarlos">Guardar como preset del producto</button>`):""):shapeHtml(o)}${t?"":blendHtml(o)}${t?"":transformHtml(o)}`);
@@ -191,7 +191,7 @@ export function mountInspector(root,ed,onFormat,getFmt=()=>FORMATS[0],afterProdu
     if(el.id==="m-tol"){root.querySelector("#m-tolv").textContent=el.value;return}
     if(el.dataset.safe){ed.cfg.safe={...safeOf(getFmt().id,ed.cfg),[el.dataset.safe]:Math.max(0,+el.value||0)};ed.emit("safe");return}
     if(el.dataset.cfg){(ed.cfg.product??={})[el.dataset.cfg]=el.checked;ed.commit();return}
-    if(el.dataset.order!==undefined){ed.cfg.photoOrder=el.value==="swap"?[2,1]:undefined;ed.commit();return}
+    if(el.dataset.order!==undefined){ed.cfg.photoOrder=el.value==="auto"?"auto":el.value==="swap"?[2,1]:undefined;ed.commit();return}
     if(el.dataset.r&&ed.active){
       const o=ed.active,k=el.dataset.r;let v=el.type==="checkbox"?el.checked:el.dataset.pct?(+el.value)/100:el.type==="number"?+el.value:el.value;
       if(el.type==="number"&&el.value==="")return;
@@ -243,7 +243,7 @@ export function mountInspector(root,ed,onFormat,getFmt=()=>FORMATS[0],afterProdu
         else if(pa==="flipx"){o.set("flipX",!o.flipX);ed.commit()}
         else if(pa==="flipy"){o.set("flipY",!o.flipY);ed.commit()}
         else if(pa==="fxreset"){ed.setFx(o,{bright:0,contrast:0,sat:0,blur:0});ed.commit();sync()}
-        else if(pa==="points"){const {openPointsCut}=await import("./ptcut.js?v=20261201d");await openPointsCut(ed,o)}
+        else if(pa==="points"){const {openPointsCut}=await import("./ptcut.js?v=20261201e");await openPointsCut(ed,o)}
         else if(pa==="remove"||pa==="remove-ai"){const t=toast("Quitando fondo…",{ms:600000});try{await applyProductImage(ed,{orig:o.orig||o.getSrc(),remove:true,method:pa==="remove-ai"?"ai":"auto",target:o},m=>{t.querySelector("span").textContent=m})}finally{t.close()}}
         else if(pa==="orig"){await restoreOriginal(ed,o)}
         else if(pa==="change")openProductPicker(ed,afterProduct,{slot:o.slot||1});
