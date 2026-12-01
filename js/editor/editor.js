@@ -1,11 +1,11 @@
-import {getPfx,setPfx,applyPfx} from "./photofx.js?v=20261201k";
-import {StaticCanvas,Canvas,Rect,Circle,Ellipse,Triangle,Polygon,Line,FabricObject,Textbox,FabricImage,Point,Shadow,controlsUtils,filters as FX} from "../../vendor/fabric.min.mjs?v=20261201k";
-import {bgDataUrl,bgColors,BG_DEFAULT,gradDataUrl} from "../img/background.js?v=20261201k";
-import {loadSnap,snapMove,snapResize} from "./snap.js?v=20261201k";
-import {renderOverlay,overlayById} from "../img/overlays.js?v=20261201k";
-import {renderBgFx,fxActive,renderFloorShadow,FLOOR_DEFAULT} from "../img/fx.js?v=20261201k";
-import {contrastText,shade,lumOf,rgbToHex} from "../img/color.js?v=20261201k";
-import {autoFit} from "./textfx.js?v=20261201k";
+import {getPfx,setPfx,applyPfx} from "./photofx.js?v=20261201l";
+import {StaticCanvas,Canvas,Rect,Circle,Ellipse,Triangle,Polygon,Line,FabricObject,Textbox,FabricImage,Point,Shadow,controlsUtils,filters as FX} from "../../vendor/fabric.min.mjs?v=20261201l";
+import {bgDataUrl,bgColors,BG_DEFAULT,gradDataUrl} from "../img/background.js?v=20261201l";
+import {loadSnap,snapMove,snapResize} from "./snap.js?v=20261201l";
+import {renderOverlay,overlayById} from "../img/overlays.js?v=20261201l";
+import {renderBgFx,fxActive,renderFloorShadow,FLOOR_DEFAULT} from "../img/fx.js?v=20261201l";
+import {contrastText,shade,lumOf,rgbToHex} from "../img/color.js?v=20261201l";
+import {autoFit} from "./textfx.js?v=20261201l";
 const _tid=Textbox.prototype.initDimensions;
 Textbox.prototype.initDimensions=function(){_tid.call(this);if(this.boxH&&this.boxH>this.height)this.height=this.boxH};
 const PROPS=["pfx","boxH","name","locked","role","field","pattern","rule","orig","cropBase","slot","gen","caps","capsRaw","afit","afmax","afw","globalCompositeOperation"];
@@ -267,12 +267,12 @@ export class Editor{
     if(!o)return;const r=this.ruleOf(o);
     const k=Math.min(r.maxW*this.W/o.width,r.maxH*this.H/o.height);
     o.set({scaleX:k,scaleY:k,angle:r.angle||0,shadow:r.shadow?new Shadow({color:"rgba(0,0,0,0.45)",blur:40,offsetX:0,offsetY:24}):null});
-    o.setPositionByOrigin(new Point(r.cx*this.W,r.cy*this.H),"center","center");o.setCoords();
+    o.setPositionByOrigin(new Point(r.cx*this.W,r.anchor==="bottom"?r.cy*this.H-o.height*k/2:r.cy*this.H),"center","center");o.setCoords();
     this.applyFloorShadow();this.canvas.requestRenderAll();
   }
   captureProductRule(o=this.productLayer()){
-    if(!o)return;const c=o.getCenterPoint(),w=o.getScaledWidth(),h=o.getScaledHeight();
-    o.set("rule",{...this.ruleOf(o),cx:+(c.x/this.W).toFixed(4),cy:+(c.y/this.H).toFixed(4),maxW:+(w/this.W).toFixed(4),maxH:+(h/this.H).toFixed(4),angle:Math.round(o.angle||0),shadow:!!o.shadow});
+    if(!o)return;const c=o.getCenterPoint(),w=o.getScaledWidth(),h=o.getScaledHeight(),bt=this.ruleOf(o).anchor==="bottom";
+    o.set("rule",{...this.ruleOf(o),cx:+(c.x/this.W).toFixed(4),cy:+((bt?c.y+h/2:c.y)/this.H).toFixed(4),maxW:+(w/this.W).toFixed(4),maxH:+(h/this.H).toFixed(4),angle:Math.round(o.angle||0),shadow:!!o.shadow});
     this.snap();this.emit("change");
   }
   async setProductImage(url,{orig,place=true,slot=1,target}={}){
