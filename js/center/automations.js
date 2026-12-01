@@ -1,13 +1,13 @@
-import {db} from "../app/db.js?v=20261201l";
-import {store} from "../app/store.js?v=20261201l";
-import {lightbox} from "../app/lightbox.js?v=20261201l";
-import {I} from "../app/icons.js?v=20261201l";
-import {esc,toast,modal} from "../app/ui.js?v=20261201l";
-import {fmtById} from "../app/formats.js?v=20261201l";
-import {STAGES} from "../studio/pipeline.js?v=20261201l";
-import {schedBody,schedClick,schedChange} from "./schedUi.js?v=20261201l";
-import {fmtMadrid,scheduleDates,parseList} from "../studio/schedule.js?v=20261201l";
-import {loadUploads,ago,daysSince,REPEAT_DAYS} from "../studio/history.js?v=20261201l";
+import {db} from "../app/db.js?v=20261201m";
+import {store} from "../app/store.js?v=20261201m";
+import {lightbox} from "../app/lightbox.js?v=20261201m";
+import {I} from "../app/icons.js?v=20261201m";
+import {esc,toast,modal} from "../app/ui.js?v=20261201m";
+import {fmtById} from "../app/formats.js?v=20261201m";
+import {STAGES} from "../studio/pipeline.js?v=20261201m";
+import {schedBody,schedClick,schedChange} from "./schedUi.js?v=20261201m";
+import {fmtMadrid,scheduleDates,parseList} from "../studio/schedule.js?v=20261201m";
+import {loadUploads,ago,daysSince,REPEAT_DAYS} from "../studio/history.js?v=20261201m";
 const STG={pending:0,downloading:.15,removing_bg:.4,analyzing:.6,background:.7,composing:.82,saving:.95,scheduled:1,error:1,cancelled:1},STN={downloading:"descargando fotos",removing_bg:"quitando fondos",analyzing:"analizando colores",background:"generando fondo",composing:"componiendo",saving:"guardando"};
 let drainBusy=false;
 const IGD={mode:"prueba",loc:true,alt:"",collab:""};
@@ -153,7 +153,7 @@ ${banner}${errs}
 <div class="tiles tiles--c">${tile("Productos",items.length)}${tile("Publicaciones",items.length*nF)}${tile("Imágenes",items.length*nF*n)}${tile("Generadas",sch.length*nF*n,"ok")}${tile("Pendientes",pend.length+work.length)}${tile("Errores",err.length,err.length?"bad":"")}${tile("Quedan",remaining,remaining?"":"bad")}</div>${qline}
 <p class="hint">Inicio: ${fmtMadrid(C.started_at)} · Se procesa en la nube (GitHub Actions) y sigue aunque cierres el navegador; este panel se actualiza solo.</p>
 <div class="irows">${items.map((i,k)=>{const ps=posts.filter(p=>p.item_id===i.id),w=(i.product&&i.product.warnings)||[],st=i.status==="scheduled"?pstate(i,ps):null,pe=ps.find(p=>p.status==="error"&&p.error_msg);
-  return `<div class="irw"><div class="irow" data-row="${k}"><span class="irow__n" draggable="true" data-drag="${k}" title="Arrastra para reordenar">${k+1}</span><span class="irow__t" ${ps[0]?`data-z="${i.id}"`:""}>${ps[0]&&ps[0].thumb_url?`<img src="${esc(ps[0].thumb_url)}" alt="">`:""}</span><div class="irow__m" data-igt="${i.id}" title="Datos de publicación"><b>${openIg.has(i.id)?"▾":"▸"} ${esc(i.name)}${ps[0]&&ps[0].caption?"":""}</b><small>${esc(i.subtitle||"")}${w.length?` <i class="over">⚠ ${esc(w.join(" · "))}</i>`:""}${i.error?` <i class="over">${esc(i.error)}</i>`:""}${pe?` <i class="over">${esc(pe.error_msg)}</i>`:""}</small></div><span class="irow__d">${fmtMadrid(whenOf(i,ps))}</span><span class="stc stc--${st?st[0]:i.status}${WORK.includes(i.status)?(quiet(i)?" is-quiet":" is-work"):""}">${quiet(i)?`Reintentando en ${Math.max(1,Math.ceil((STALE-beat(i))/6e4))} min`:(st?st[1]:(STAGES[i.status]||i.status))}${i.attempts>1&&i.status!=="scheduled"?` (${i.attempts})`:""}</span><span class="irow__a"><button class="btn btn--sm" data-mv="${k}:-1" title="Subir"${k?"":" disabled"}>↑</button><button class="btn btn--sm" data-mv="${k}:1" title="Bajar"${k<items.length-1?"":" disabled"}>↓</button><span class="irow__s">${i.status==="error"&&C.status!=="cancelled"?`<button class="btn btn--sm" data-r="${i.id}">Reintentar</button>`:ps[0]?`<a class="btn btn--sm" href="#/editor/${ps[0].id}">Abrir en editor</a>`:""}</span><span class="irow__s">${WORK.includes(i.status)?"":`<button class="btn btn--sm btn--danger" data-del="${i.id}" title="Eliminar este producto de la lista">Eliminar</button>`}</span></span></div>${igPanel(i,ps)}</div>`}).join("")}</div>`;
+  return `<div class="irw"><div class="irow" data-row="${k}"><span class="irow__n" draggable="true" data-drag="${k}" title="Arrastra para reordenar">${k+1}</span><span class="irow__t" ${ps[0]?`data-z="${i.id}"`:""}>${ps[0]&&ps[0].thumb_url?`<img src="${esc(ps[0].thumb_url)}" alt="">`:""}</span><div class="irow__m" data-igt="${i.id}" title="Datos de publicación"><b>${openIg.has(i.id)?"▾":"▸"} ${esc(i.name)}${ps[0]&&ps[0].caption?"":""}</b><small>${esc(i.subtitle||"")}${w.length?` <i class="over">⚠ ${esc(w.join(" · "))}</i>`:""}${i.error?` <i class="over">${esc(i.error)}</i>`:""}${pe?` <i class="over">${esc(pe.error_msg)}</i>`:""}</small></div><span class="irow__d">${fmtMadrid(whenOf(i,ps))}</span><span class="stc stc--${st?st[0]:i.status}${WORK.includes(i.status)?(quiet(i)?" is-quiet":" is-work"):""}">${quiet(i)?`Reintentando en ${Math.max(1,Math.ceil((STALE-beat(i))/6e4))} min`:(st?st[1]:(STAGES[i.status]||i.status))}${i.attempts>1&&i.status!=="scheduled"?` (${i.attempts})`:""}</span><span class="irow__a"><button class="btn btn--sm" data-mv="${k}:-1" title="Subir"${k?"":" disabled"}>↑</button><button class="btn btn--sm" data-mv="${k}:1" title="Bajar"${k<items.length-1?"":" disabled"}>↓</button><span class="irow__s">${i.status==="error"&&C.status!=="cancelled"?`<button class="btn btn--sm" data-r="${i.id}">Reintentar</button>`:ps[0]?`<a class="btn btn--sm" href="#/editor/${ps[0].id}/au-${C.id}">Abrir en editor</a>`:""}</span><span class="irow__s">${WORK.includes(i.status)?"":`<button class="btn btn--sm btn--danger" data-del="${i.id}" title="Eliminar este producto de la lista">Eliminar</button>`}</span></span></div>${igPanel(i,ps)}</div>`}).join("")}</div>`;
   }
   P.addEventListener("click",async e=>{
     const tg=e.target.closest("[data-igt]");if(tg){const k=tg.dataset.igt;openIg.has(k)?openIg.delete(k):openIg.add(k);paint();return}
@@ -169,7 +169,7 @@ ${banner}${errs}
       if(b.dataset.r){await db.update("campaign_items",b.dataset.r,{status:"pending",attempts:0,error:null,locked_by:null});await setC({status:"running"});toast("Reintento en cola")}
       else if(b.dataset.a==="start"){await setC({status:"running",started_at:new Date().toISOString()});toast("Iniciada")}
       else if(b.dataset.a==="now"){if(drainBusy)return;drainBusy=true;paint();toast("Procesando en este navegador: mantén esta pestaña abierta…");
-        try{await import("../studio/worker.js?v=20261201l");const log=await window.__drain("web-"+Date.now(),40*60e3);const bad=log.filter(x=>x[1]!=="ok").length;toast(`Terminado: ${log.length-bad} correctas${bad?`, ${bad} con error`:""}`)}catch(er){toast(er.message||String(er),{kind:"err"})}finally{drainBusy=false;await load()}}
+        try{await import("../studio/worker.js?v=20261201m");const log=await window.__drain("web-"+Date.now(),40*60e3);const bad=log.filter(x=>x[1]!=="ok").length;toast(`Terminado: ${log.length-bad} correctas${bad?`, ${bad} con error`:""}`)}catch(er){toast(er.message||String(er),{kind:"err"})}finally{drainBusy=false;await load()}}
       else if(b.dataset.a==="pause")await setC({status:"paused"});
       else if(b.dataset.a==="resume")await setC({status:"running"});
       else if(b.dataset.a==="retry"){await fetch(`${db.REST}campaign_items?campaign_id=eq.${id}&status=eq.error`,{method:"PATCH",headers:db.H,body:JSON.stringify({status:"pending",attempts:0,error:null,locked_by:null})});await setC({status:"running"});toast("Errores en cola")}

@@ -1,15 +1,15 @@
-import {store} from "./store.js?v=20261201l";
-import {mountCenter} from "../center/center.js?v=20261201l";
-import {mountSettings} from "../center/settings.js?v=20261201l";
-import {mountEditor} from "../editor/editorView.js?v=20261201l";
-import {mountTemplates} from "../center/templates.js?v=20261201l";
-import {mountAutomations,mountCampaign} from "../center/automations.js?v=20261201l";
-import {mountCampaignNew} from "../center/campaignNew.js?v=20261201l";
-import {CONFIG} from "./config.js?v=20261201l";
-import {auth} from "./auth.js?v=20261201l";
-import {closeMenu} from "./ui.js?v=20261201l";
-import {initNotify} from "./notify.js?v=20261201l";
-import {initTips} from "./tips.js?v=20261201l";
+import {store} from "./store.js?v=20261201m";
+import {mountCenter} from "../center/center.js?v=20261201m";
+import {mountSettings} from "../center/settings.js?v=20261201m";
+import {mountEditor} from "../editor/editorView.js?v=20261201m";
+import {mountTemplates} from "../center/templates.js?v=20261201m";
+import {mountAutomations,mountCampaign} from "../center/automations.js?v=20261201m";
+import {mountCampaignNew} from "../center/campaignNew.js?v=20261201m";
+import {CONFIG} from "./config.js?v=20261201m";
+import {auth} from "./auth.js?v=20261201m";
+import {closeMenu} from "./ui.js?v=20261201m";
+import {initNotify} from "./notify.js?v=20261201m";
+import {initTips} from "./tips.js?v=20261201m";
 initTips();
 let view=document.getElementById("view");
 let cleanup=null,token=0;
@@ -27,7 +27,7 @@ async function route(){
   document.body.classList.toggle("is-editor",ed);
   document.querySelectorAll("[data-nav]").forEach(n=>n.classList.toggle("is-on",n.dataset.nav===(a||"")));
   let c;
-  if(a==="editor"&&id){store.flush();c=await mountEditor(view,id)}
+  if(a==="editor"&&id){store.flush();c=await mountEditor(view,id,{from:id2})}
   else if(a==="plantilla"&&id){store.flush();c=await mountEditor(view,id,{template:true})}
   else if(a==="plantillas")c=mountTemplates(view);
   else if(a==="automatizaciones"&&id==="nueva")c=mountCampaignNew(view,id2);

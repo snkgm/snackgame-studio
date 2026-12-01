@@ -1,27 +1,27 @@
-import {ActiveSelection} from "../../vendor/fabric.min.mjs?v=20261201l";
-import {Editor} from "./editor.js?v=20261201l";
-import {LayersPanel} from "./layers.js?v=20261201l";
-import {mountInspector} from "./inspector.js?v=20261201l";
-import {loadAllFonts} from "../app/fonts.js?v=20261201l";
-import {FORMATS,fmtById} from "../app/formats.js?v=20261201l";
-import {sessionStart} from "./accordion.js?v=20261201l";
-import {scrollFade} from "./scrollfade.js?v=20261201l";
-import {openTplSettings} from "./tplsettings.js?v=20261201l";
-import {openExport} from "./exporter.js?v=20261201l";
-import {statusHtml,mountStatusBar} from "./statusbar.js?v=20261201l";
-import {mountCtxBar} from "./ctxbar.js?v=20261201l";
-import {mountComposer} from "./composer.js?v=20261201l";
-import {safeOf} from "../studio/skeleton.js?v=20261201l";
-import {openProductPicker} from "./product.js?v=20261201l";
-import {openImageTool,openShapes,openTextStyles,openOverlayTool,closePop} from "./tools.js?v=20261201l";
-import {zipBlobs} from "../app/zip.js?v=20261201l";
-import {I} from "../app/icons.js?v=20261201l";
-import {db} from "../app/db.js?v=20261201l";
-import {store} from "../app/store.js?v=20261201l";
-import {esc,STATUS,STATUS_KEYS,toast,openMenu,modal} from "../app/ui.js?v=20261201l";
-import {toInput,fromInput} from "../app/dates.js?v=20261201l";
-export async function mountEditor(root,id,{template=false}={}){
-  const table=template?"templates":"posts";
+import {ActiveSelection} from "../../vendor/fabric.min.mjs?v=20261201m";
+import {Editor} from "./editor.js?v=20261201m";
+import {LayersPanel} from "./layers.js?v=20261201m";
+import {mountInspector} from "./inspector.js?v=20261201m";
+import {loadAllFonts} from "../app/fonts.js?v=20261201m";
+import {FORMATS,fmtById} from "../app/formats.js?v=20261201m";
+import {sessionStart} from "./accordion.js?v=20261201m";
+import {scrollFade} from "./scrollfade.js?v=20261201m";
+import {openTplSettings} from "./tplsettings.js?v=20261201m";
+import {openExport} from "./exporter.js?v=20261201m";
+import {statusHtml,mountStatusBar} from "./statusbar.js?v=20261201m";
+import {mountCtxBar} from "./ctxbar.js?v=20261201m";
+import {mountComposer} from "./composer.js?v=20261201m";
+import {safeOf} from "../studio/skeleton.js?v=20261201m";
+import {openProductPicker} from "./product.js?v=20261201m";
+import {openImageTool,openShapes,openTextStyles,openOverlayTool,closePop} from "./tools.js?v=20261201m";
+import {zipBlobs} from "../app/zip.js?v=20261201m";
+import {I} from "../app/icons.js?v=20261201m";
+import {db} from "../app/db.js?v=20261201m";
+import {store} from "../app/store.js?v=20261201m";
+import {esc,STATUS,STATUS_KEYS,toast,openMenu,modal} from "../app/ui.js?v=20261201m";
+import {toInput,fromInput} from "../app/dates.js?v=20261201m";
+export async function mountEditor(root,id,{template=false,from=""}={}){
+  const table=template?"templates":"posts",au=!template&&/^au-[\w-]+$/.test(from)?from.slice(3):"",backTo=template?"#/plantillas":au?"#/automatizaciones/"+au:"#/",backLbl=template?"Volver a plantillas":au?"Volver a la automatización":"Volver al calendario";
   root.innerHTML='<div class="empty">Cargando…</div>';
   let post;
   try{post=await db.get(table,id)}catch(e){root.innerHTML=`<div class="empty">No se pudo cargar: ${esc(e.message)}</div>`;return()=>{}}
@@ -30,7 +30,7 @@ export async function mountEditor(root,id,{template=false}={}){
   if(!document.body.contains(root))return()=>{};
   root.innerHTML=`<div class="app">
 <header class="etop">
- <button class="btn btn--ghost btn--icon" id="back" aria-label="Volver al calendario" title="Volver al calendario">${I["arrow-left"]}</button>
+ <button class="btn btn--ghost btn--icon" id="back" aria-label="${backLbl}" title="${backLbl}">${I["arrow-left"]}</button>
  <label class="etop__name" title="Nombre del diseño"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h6"/></svg><input class="etop__title" id="title" value="${esc(post.title)}" placeholder="Nombre del diseño" aria-label="Nombre del diseño"></label>
  ${template?`<span class="chip chip--fmt">${esc(store.typeName(post.type_id)||"Sin tipo")} · ${esc(store.catName(post.category_id)||"Sin categoría")} · ${esc(fmtById(post.format).short)}</span>`:""}
  <span class="top__sep"></span>
@@ -156,7 +156,7 @@ ${statusHtml()}
   };
   if($("#tplset"))$("#tplset").onclick=()=>openTplSettings(ed,post);
   $("#export").onclick=()=>openExport(ed,{slug:slug()});
-  $("#back").onclick=()=>{location.hash=template?"#/plantillas":"#/"};
+  $("#back").onclick=()=>{location.hash=backTo};
   const slidesEl=$("#slides");slidesEl.hidden=true;$("#sbar .sbs--sl").hidden=true;
   const slp=Object.assign(document.createElement("div"),{className:"slp",id:"slp"});$("#stage").appendChild(slp);
   let thT;
