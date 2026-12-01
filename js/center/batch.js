@@ -1,8 +1,8 @@
-import {store} from "../app/store.js?v=20261201o";
-import {FORMATS} from "../app/formats.js?v=20261201o";
-import {esc,toast,modal} from "../app/ui.js?v=20261201o";
-import {searchCatalog} from "../app/catalog.js?v=20261201o";
-import {createVariants} from "../studio/create.js?v=20261201o";
+import {store} from "../app/store.js?v=20261201p";
+import {FORMATS} from "../app/formats.js?v=20261201p";
+import {esc,toast,modal} from "../app/ui.js?v=20261201p";
+import {searchCatalog} from "../app/catalog.js?v=20261201p";
+import {createVariants} from "../studio/create.js?v=20261201p";
 const pad=n=>String(n).padStart(2,"0");
 export function openBatch(){
   const opts=arr=>`<option value="">—</option>`+arr.map(t=>`<option value="${t.id}">${esc(t.name)}</option>`).join("");

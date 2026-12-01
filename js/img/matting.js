@@ -1,8 +1,8 @@
-import {db,publicUrl} from "../app/db.js?v=20261201o";
+import {db,publicUrl} from "../app/db.js?v=20261201p";
 let worker,seq=0,noMain=false;const waits=new Map();
 function getWorker(){
   if(worker)return worker;
-  worker=new Worker(new URL("./matting.worker.js?v=20261201o",import.meta.url),{type:"module"});
+  worker=new Worker(new URL("./matting.worker.js?v=20261201p",import.meta.url),{type:"module"});
   worker.onmessage=e=>{const w=waits.get(e.data.id);if(!w)return;if(e.data.progress){w.onp?.(e.data.progress);return}waits.delete(e.data.id);e.data.error?w.rej(new Error(e.data.error)):w.res(e.data)};
   worker.onerror=e=>{waits.forEach(w=>w.rej(new Error("El modelo no se pudo iniciar")));waits.clear();worker=null};
   return worker;
@@ -179,6 +179,18 @@ export function solidify(m,w,h,r=3){
 export function completeWithSilhouette(mask,c){
   try{
     const o=outline(c);if(!o||!o.G)return mask;
+    const W0=c.width,H0=c.height,N0=W0*H0,dd=c.getContext("2d",{willReadFrequently:true}).getImageData(0,0,W0,H0).data,bq=[];
+    for(let x=0;x<W0;x++){bq.push(x*4,((H0-1)*W0+x)*4)}for(let y=1;y<H0-1;y++){bq.push(y*W0*4,(y*W0+W0-1)*4)}
+    const mq=k=>{const v=bq.map(q=>dd[q+k]).sort((p,r)=>p-r);return v[v.length>>1]},bgc=[mq(0),mq(1),mq(2)],G0=o.G;
+    const dst=i=>{const q=i*4;return Math.max(Math.abs(dd[q]-bgc[0]),Math.abs(dd[q+1]-bgc[1]),Math.abs(dd[q+2]-bgc[2]))};
+    const X=new Uint8Array(N0);for(let i=0;i<N0;i++)X[i]=G0[i]&&mask[i]<=128?1:0;
+    const RR=Math.max(3,Math.round(Math.max(W0,H0)/200)),sq=(arr,er)=>{const t=new Uint8Array(N0),r=new Uint8Array(N0);
+      for(let y=0;y<H0;y++)for(let x=0;x<W0;x++){let v=er?1:0;for(let d=-RR;d<=RR;d++){const xx=x+d,q=xx<0||xx>=W0?0:arr[y*W0+xx];if(er){if(!q){v=0;break}}else if(q){v=1;break}}t[y*W0+x]=v}
+      for(let y=0;y<H0;y++)for(let x=0;x<W0;x++){let v=er?1:0;for(let d=-RR;d<=RR;d++){const yy=y+d,q=yy<0||yy>=H0?0:t[yy*W0+x];if(er){if(!q){v=0;break}}else if(q){v=1;break}}r[y*W0+x]=v}
+      return r};
+    const XO=sq(sq(X,true),false),G1=new Uint8Array(N0);
+    for(let i=0;i<N0;i++)G1[i]=G0[i]&&(mask[i]>128||XO[i]||dst(i)>30)?1:0;
+    o.G=G1;
     const w=c.width,h=c.height,N=w*h,bin=new Uint8Array(N);for(let i=0;i<N;i++)bin[i]=mask[i]>128?1:0;
     const hh=hullOf(edgePts(bin,w,h));if(hh.length<3)return mask;
     const hm=polyToMask(hh,w,h,{expand:Math.max(6,Math.round(Math.max(w,h)/80))}).getContext("2d",{willReadFrequently:true}).getImageData(0,0,w,h).data;
@@ -207,6 +219,10 @@ export function completeWithSilhouette(mask,c){
         if(i>=w&&o.G[i-w]&&!L[i-w]){L[i-w]=k;s3.push(i-w)}if(i<N-w&&o.G[i+w]&&!L[i+w]){L[i+w]=k;s3.push(i+w)}}
       CA.push(a);CV.push(v)}
     for(let i=0;i<N;i++){const q=L[i];if(q&&(CV[q]>=CA[q]*.15||CA[q]>=N*.04))out[i]=255}
+    {const ex=new Uint8Array(N),st=[];const pu=i=>{if(!ex[i]&&out[i]<=12){ex[i]=1;st.push(i)}};
+      for(let x=0;x<w;x++){pu(x);pu((h-1)*w+x)}for(let y=0;y<h;y++){pu(y*w);pu(y*w+w-1)}
+      while(st.length){const i=st.pop(),x=i%w;if(x>0)pu(i-1);if(x<w-1)pu(i+1);if(i>=w)pu(i-w);if(i<N-w)pu(i+w)}
+      for(let i=0;i<N;i++)if(out[i]<=12&&!ex[i]&&G0[i])out[i]=255}
     return out;
   }catch{return mask}
 }
@@ -215,7 +231,7 @@ export const hashKey=sha1;
 const exists=async u=>{try{return (await fetch(u,{method:"HEAD"})).ok}catch{return false}};
 export async function cutoutFor(srcUrl,{blob,onProgress,method="smart",tol,holes,force}={}){
   const t=tol??mattingDefaults.tol,h=holes??mattingDefaults.holes;
-  const key=await sha1(srcUrl);const path=`cut/${key}-d15${method==="smart"?"-sm":""}${method==="ai"?"-ai":`${t!==10?"-t"+t:""}${h?"":"-nh"}`}.png`;const url=publicUrl(path);
+  const key=await sha1(srcUrl);const path=`cut/${key}-d16${method==="smart"?"-sm":""}${method==="ai"?"-ai":`${t!==10?"-t"+t:""}${h?"":"-nh"}`}.png`;const url=publicUrl(path);
   if(!force&&await exists(url)){mattingInfo.fallback="";return url}
   const b=blob||await (await fetch(srcUrl,{mode:"cors"})).blob();
   const cut=await removeBackground(b,onProgress,method,{tol:t,holes:h});
