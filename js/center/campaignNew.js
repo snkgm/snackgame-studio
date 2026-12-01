@@ -1,13 +1,13 @@
-import {store} from "../app/store.js?v=20261201n";
-import {db} from "../app/db.js?v=20261201n";
-import {FORMATS,fmtById} from "../app/formats.js?v=20261201n";
-import {lightbox} from "../app/lightbox.js?v=20261201n";
-import {I} from "../app/icons.js?v=20261201n";
-import {esc,toast,modal} from "../app/ui.js?v=20261201n";
-import {schedBody,schedClick} from "./schedUi.js?v=20261201n";
-import {scheduleDates,fmtMadrid,parseList} from "../studio/schedule.js?v=20261201n";
-import {fetchProduct,validateGallery,usable,handleOf} from "../studio/gallery.js?v=20261201n";
-import {loadHistory,loadScheduled,repeatNote,REPEAT_DAYS} from "../studio/history.js?v=20261201n";
+import {store} from "../app/store.js?v=20261201o";
+import {db} from "../app/db.js?v=20261201o";
+import {FORMATS,fmtById} from "../app/formats.js?v=20261201o";
+import {lightbox} from "../app/lightbox.js?v=20261201o";
+import {I} from "../app/icons.js?v=20261201o";
+import {esc,toast,modal} from "../app/ui.js?v=20261201o";
+import {schedBody,schedClick} from "./schedUi.js?v=20261201o";
+import {scheduleDates,fmtMadrid,parseList} from "../studio/schedule.js?v=20261201o";
+import {fetchProduct,validateGallery,usable,handleOf} from "../studio/gallery.js?v=20261201o";
+import {loadHistory,loadScheduled,repeatNote,REPEAT_DAYS} from "../studio/history.js?v=20261201o";
 const LIM={name:40,sub:60},DAYS=["L","M","X","J","V","S","D"],pad=n=>String(n).padStart(2,"0");
 const thumb=(src,w=140)=>{try{const u=new URL(src);u.searchParams.set("width",w);return u.toString()}catch{return src}};
 export function mountCampaignNew(root,addTo){
@@ -164,15 +164,15 @@ ${A?`<section class="blk blk--sum"><h2>Resumen</h2><div class="sums"><div><b>${v
     const VR=valid();if(!VR.length)return;
     if(!force&&askRepeat(VR,"Añadir igualmente",()=>submitAdd(true)))return;const btn=B.querySelector("#addgo"),ds=dates();btn.disabled=true;
     try{
-      await db.bulk("campaign_items",VR.map((r,i)=>({campaign_id:A.id,pos:S.skip+i+1,name:r.name||"Sin nombre",url:r.url,subtitle:r.subtitle,scheduled_at:ds[i]||null,photos:r.sel.length?r.sel.map(j=>{const p=r.gallery[j];return {src:p.src,w:p.w,h:p.h,id:p.id}}):null})));
+      await db.bulk("campaign_items",VR.map((r,i)=>({campaign_id:A.id,pos:Math.max(S.skip,S.maxPos||0)+i+1,name:r.name||"Sin nombre",url:r.url,subtitle:r.subtitle,scheduled_at:ds[i]||null,photos:r.sel.length?r.sel.map(j=>{const p=r.gallery[j];return {src:p.src,w:p.w,h:p.h,id:p.id}}):null})));
       await db.update("campaigns",A.id,{status:A.status==="draft"?"draft":"running"});
       toast(`${VR.length} producto${VR.length>1?"s":""} añadido${VR.length>1?"s":""}`);location.hash=`#/automatizaciones/${A.id}`;
     }catch(e){toast(e.message,{kind:"err"});btn.disabled=false}
   }
   if(addTo)(async()=>{try{
-    const [c]=await db.list("campaigns",`select=*&id=eq.${addTo}`),its=await db.list("campaign_items",`select=id&campaign_id=eq.${addTo}`);
+    const [c]=await db.list("campaigns",`select=*&id=eq.${addTo}`),its=await db.list("campaign_items",`select=id,pos&campaign_id=eq.${addTo}`);
     if(!c){B.innerHTML='<p class="hint">Lista no encontrada.</p>';return}
-    A=c;S.skip=its.length;S.n=c.images_per_post||1;S.fmts=new Set(c.formats||["post-3x4"]);S.sched={...S.sched,...(c.schedule||{})};S.typeId=c.type_id||"";S.catId=c.category_id||"";S.tpls=c.templates||{};S.rows=[];render()
+    A=c;S.skip=its.length;S.maxPos=its.reduce((m,x)=>Math.max(m,x.pos||0),0);S.n=c.images_per_post||1;S.fmts=new Set(c.formats||["post-3x4"]);S.sched={...S.sched,...(c.schedule||{})};S.typeId=c.type_id||"";S.catId=c.category_id||"";S.tpls=c.templates||{};S.rows=[];render()
   }catch(e){B.innerHTML=`<p class="hint">${esc(e.message)}</p>`}})();
   Promise.all([loadHistory(),loadScheduled()]).then(([h,sc])=>{H=h;SC=sc;if(S.rows.length)renderCards()}).catch(()=>{});
   let init=false;

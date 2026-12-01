@@ -1,13 +1,13 @@
-import {db} from "../app/db.js?v=20261201n";
-import {store} from "../app/store.js?v=20261201n";
-import {lightbox} from "../app/lightbox.js?v=20261201n";
-import {I} from "../app/icons.js?v=20261201n";
-import {esc,toast,modal} from "../app/ui.js?v=20261201n";
-import {fmtById} from "../app/formats.js?v=20261201n";
-import {STAGES} from "../studio/pipeline.js?v=20261201n";
-import {schedBody,schedClick,schedChange} from "./schedUi.js?v=20261201n";
-import {fmtMadrid,scheduleDates,parseList} from "../studio/schedule.js?v=20261201n";
-import {loadUploads,ago,daysSince,REPEAT_DAYS} from "../studio/history.js?v=20261201n";
+import {db} from "../app/db.js?v=20261201o";
+import {store} from "../app/store.js?v=20261201o";
+import {lightbox} from "../app/lightbox.js?v=20261201o";
+import {I} from "../app/icons.js?v=20261201o";
+import {esc,toast,modal} from "../app/ui.js?v=20261201o";
+import {fmtById} from "../app/formats.js?v=20261201o";
+import {STAGES} from "../studio/pipeline.js?v=20261201o";
+import {schedBody,schedClick,schedChange} from "./schedUi.js?v=20261201o";
+import {fmtMadrid,scheduleDates,parseList} from "../studio/schedule.js?v=20261201o";
+import {loadUploads,ago,daysSince,REPEAT_DAYS} from "../studio/history.js?v=20261201o";
 const STG={pending:0,downloading:.15,removing_bg:.4,analyzing:.6,background:.7,composing:.82,saving:.95,scheduled:1,error:1,cancelled:1},STN={downloading:"descargando fotos",removing_bg:"quitando fondos",analyzing:"analizando colores",background:"generando fondo",composing:"componiendo",saving:"guardando"};
 let drainBusy=false;
 const IGD={mode:"prueba",loc:true,alt:"",collab:""};
@@ -169,7 +169,7 @@ ${banner}${errs}
       if(b.dataset.r){await db.update("campaign_items",b.dataset.r,{status:"pending",attempts:0,error:null,locked_by:null});await setC({status:"running"});toast("Reintento en cola")}
       else if(b.dataset.a==="start"){await setC({status:"running",started_at:new Date().toISOString()});toast("Iniciada")}
       else if(b.dataset.a==="now"){if(drainBusy)return;drainBusy=true;paint();toast("Procesando en este navegador: mantén esta pestaña abierta…");
-        try{await import("../studio/worker.js?v=20261201n");const log=await window.__drain("web-"+Date.now(),40*60e3);const bad=log.filter(x=>x[1]!=="ok").length;toast(`Terminado: ${log.length-bad} correctas${bad?`, ${bad} con error`:""}`)}catch(er){toast(er.message||String(er),{kind:"err"})}finally{drainBusy=false;await load()}}
+        try{await import("../studio/worker.js?v=20261201o");const log=await window.__drain("web-"+Date.now(),40*60e3);const bad=log.filter(x=>x[1]!=="ok").length;toast(`Terminado: ${log.length-bad} correctas${bad?`, ${bad} con error`:""}`)}catch(er){toast(er.message||String(er),{kind:"err"})}finally{drainBusy=false;await load()}}
       else if(b.dataset.a==="pause")await setC({status:"paused"});
       else if(b.dataset.a==="resume")await setC({status:"running"});
       else if(b.dataset.a==="retry"){await fetch(`${db.REST}campaign_items?campaign_id=eq.${id}&status=eq.error`,{method:"PATCH",headers:db.H,body:JSON.stringify({status:"pending",attempts:0,error:null,locked_by:null})});await setC({status:"running"});toast("Errores en cola")}
@@ -235,7 +235,7 @@ ${banner}${errs}
     modal("Añadir productos",`<p class="hint">Una línea por producto: nombre, URL de snackgame.es y subtítulo opcional. Se programan a continuación de la última fecha.</p><textarea class="input area" id="am" spellcheck="false"></textarea>`,{ok:"Añadir",onOk:async f=>{
       const rows=parseList(f.querySelector("#am").value);if(!rows.length)throw new Error("Pega al menos un producto");
       const sc=C.schedule,ds=scheduleDates(sc,rows.length,items.length);
-      await db.bulk("campaign_items",rows.map((r,i)=>({campaign_id:id,pos:items.length+i+1,name:r.name||"Sin nombre",url:r.url,subtitle:r.subtitle,scheduled_at:ds[i]||null})));
+      await db.bulk("campaign_items",rows.map((r,i)=>({campaign_id:id,pos:Math.max(items.length,...items.map(x=>x.pos||0))+i+1,name:r.name||"Sin nombre",url:r.url,subtitle:r.subtitle,scheduled_at:ds[i]||null})));
       await setC({status:C.status==="draft"?"draft":"running"});toast(`${rows.length} añadidos`);
     }});
   }
