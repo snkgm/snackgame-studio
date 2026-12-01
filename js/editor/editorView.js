@@ -1,25 +1,25 @@
-import {ActiveSelection} from "../../vendor/fabric.min.mjs?v=20261201m";
-import {Editor} from "./editor.js?v=20261201m";
-import {LayersPanel} from "./layers.js?v=20261201m";
-import {mountInspector} from "./inspector.js?v=20261201m";
-import {loadAllFonts} from "../app/fonts.js?v=20261201m";
-import {FORMATS,fmtById} from "../app/formats.js?v=20261201m";
-import {sessionStart} from "./accordion.js?v=20261201m";
-import {scrollFade} from "./scrollfade.js?v=20261201m";
-import {openTplSettings} from "./tplsettings.js?v=20261201m";
-import {openExport} from "./exporter.js?v=20261201m";
-import {statusHtml,mountStatusBar} from "./statusbar.js?v=20261201m";
-import {mountCtxBar} from "./ctxbar.js?v=20261201m";
-import {mountComposer} from "./composer.js?v=20261201m";
-import {safeOf} from "../studio/skeleton.js?v=20261201m";
-import {openProductPicker} from "./product.js?v=20261201m";
-import {openImageTool,openShapes,openTextStyles,openOverlayTool,closePop} from "./tools.js?v=20261201m";
-import {zipBlobs} from "../app/zip.js?v=20261201m";
-import {I} from "../app/icons.js?v=20261201m";
-import {db} from "../app/db.js?v=20261201m";
-import {store} from "../app/store.js?v=20261201m";
-import {esc,STATUS,STATUS_KEYS,toast,openMenu,modal} from "../app/ui.js?v=20261201m";
-import {toInput,fromInput} from "../app/dates.js?v=20261201m";
+import {ActiveSelection} from "../../vendor/fabric.min.mjs?v=20261201n";
+import {Editor} from "./editor.js?v=20261201n";
+import {LayersPanel} from "./layers.js?v=20261201n";
+import {mountInspector} from "./inspector.js?v=20261201n";
+import {loadAllFonts} from "../app/fonts.js?v=20261201n";
+import {FORMATS,fmtById} from "../app/formats.js?v=20261201n";
+import {sessionStart} from "./accordion.js?v=20261201n";
+import {scrollFade} from "./scrollfade.js?v=20261201n";
+import {openTplSettings} from "./tplsettings.js?v=20261201n";
+import {openExport} from "./exporter.js?v=20261201n";
+import {statusHtml,mountStatusBar} from "./statusbar.js?v=20261201n";
+import {mountCtxBar} from "./ctxbar.js?v=20261201n";
+import {mountComposer} from "./composer.js?v=20261201n";
+import {safeOf} from "../studio/skeleton.js?v=20261201n";
+import {openProductPicker} from "./product.js?v=20261201n";
+import {openImageTool,openShapes,openTextStyles,openOverlayTool,closePop} from "./tools.js?v=20261201n";
+import {zipBlobs} from "../app/zip.js?v=20261201n";
+import {I} from "../app/icons.js?v=20261201n";
+import {db} from "../app/db.js?v=20261201n";
+import {store} from "../app/store.js?v=20261201n";
+import {esc,STATUS,STATUS_KEYS,toast,openMenu,modal} from "../app/ui.js?v=20261201n";
+import {toInput,fromInput} from "../app/dates.js?v=20261201n";
 export async function mountEditor(root,id,{template=false,from=""}={}){
   const table=template?"templates":"posts",au=!template&&/^au-[\w-]+$/.test(from)?from.slice(3):"",backTo=template?"#/plantillas":au?"#/automatizaciones/"+au:"#/",backLbl=template?"Volver a plantillas":au?"Volver a la automatización":"Volver al calendario";
   root.innerHTML='<div class="empty">Cargando…</div>';
@@ -36,6 +36,7 @@ export async function mountEditor(root,id,{template=false,from=""}={}){
  <span class="top__sep"></span>
  <button class="btn btn--icon" id="undo" title="Deshacer (Ctrl+Z)">${I["undo-2"]}</button>
  <button class="btn btn--icon" id="redo" title="Rehacer (Ctrl+Shift+Z)">${I["redo-2"]}</button>
+ ${au?`<span class="top__sep"></span><button class="btn btn--icon" id="nprev" title="Publicación anterior de la lista" aria-label="Publicación anterior de la lista" disabled>↑</button><button class="btn btn--icon" id="nnext" title="Siguiente publicación de la lista" aria-label="Siguiente publicación de la lista" disabled>↓</button>`:""}
  <span class="grow"></span>
  ${template?`<button class="btn" id="tplset" title="Valores predeterminados y ajustes de esta plantilla">${I.settings||I.sliders||""}<span>Ajustes de plantilla</span></button>`:""}
  <button class="btn savebtn" id="savebtn" title="Guardar (Ctrl+S)" disabled>Guardado 💾</button>
@@ -62,6 +63,7 @@ ${statusHtml()}
  <div class="panel__scroll" id="insp"></div>
 </aside></div>`;
   const $=s=>root.querySelector(s);
+  $("#back").onclick=()=>{location.hash=backTo};
   const ed=new Editor($("#cv"),$("#stage"),$("#box"));
   window.studio=ed;
   const fmtOf=()=>fmtById(post.format);
@@ -86,6 +88,17 @@ ${statusHtml()}
   $("#t-text").onclick=e=>openTextStyles(e.currentTarget,ed);
   $("#undo").onclick=()=>ed.undo();$("#redo").onclick=()=>ed.redo();
   const hist=()=>{$("#undo").disabled=!ed.canUndo;$("#redo").disabled=!ed.canRedo};ed.on("history",hist);hist();
+  if(au)(async()=>{
+    try{
+      const g=u=>fetch(db.REST+u,{headers:db.H}).then(r=>r.ok?r.json():[]);
+      const [its,ps]=await Promise.all([g(`campaign_items?campaign_id=eq.${au}&select=id,pos,post_ids&order=pos`),g(`posts?campaign_id=eq.${au}&select=id,item_id,created_at&order=created_at`)]);
+      const ids=new Set(ps.map(p=>p.id)),seq=its.map(i=>({item:i.id,pid:((i.post_ids||[]).find(x=>ids.has(x)))||(ps.find(p=>p.item_id===i.id)||{}).id})).filter(x=>x.pid);
+      const at=seq.findIndex(x=>x.item===post.item_id||x.pid===post.id);
+      const go=k=>{const t=seq[at+k];if(t)location.hash=`#/editor/${t.pid}/au-${au}`};
+      const pv=$("#nprev"),nx=$("#nnext");if(!pv||!nx||at<0)return;
+      pv.disabled=at<=0;nx.disabled=at>=seq.length-1;pv.onclick=()=>go(-1);nx.onclick=()=>go(1);
+    }catch{}
+  })();
   let dirty=false,saving=false,timer;
   const setSave=(t,err)=>{const b=$("#savebtn");if(!b)return;const st=t==="Guardado"?"clean":t==="Guardando…"?"saving":err&&t!=="Cambios sin guardar"?"err":"dirty";b.dataset.st=st;b.disabled=st==="clean"||st==="saving";b.classList.toggle("btn--accent",st==="dirty"||st==="err");b.textContent={clean:"Guardado 💾",saving:"Guardando…",dirty:"Guardar cambios",err:"Error · reintentar"}[st]};
   setSave("Guardado");
@@ -156,7 +169,6 @@ ${statusHtml()}
   };
   if($("#tplset"))$("#tplset").onclick=()=>openTplSettings(ed,post);
   $("#export").onclick=()=>openExport(ed,{slug:slug()});
-  $("#back").onclick=()=>{location.hash=backTo};
   const slidesEl=$("#slides");slidesEl.hidden=true;$("#sbar .sbs--sl").hidden=true;
   const slp=Object.assign(document.createElement("div"),{className:"slp",id:"slp"});$("#stage").appendChild(slp);
   let thT;
