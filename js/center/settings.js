@@ -1,7 +1,7 @@
-import {store} from "../app/store.js?v=20261201p";
-import {I} from "../app/icons.js?v=20261201p";
-import {esc,toast} from "../app/ui.js?v=20261201p";
-import {logoUrl,uploadLogo} from "../app/brand.js?v=20261201p";
+import {store} from "../app/store.js?v=20261201q";
+import {I} from "../app/icons.js?v=20261201q";
+import {esc,toast} from "../app/ui.js?v=20261201q";
+import {logoUrl,uploadLogo} from "../app/brand.js?v=20261201q";
 export function mountSettings(root){
   const ST={post_types:{open:false,ren:{},del:new Set()},categories:{open:false,ren:{},del:new Set()}};
   const dirty=t=>Object.keys(ST[t].ren).length>0||ST[t].del.size>0;

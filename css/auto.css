@@ -142,3 +142,4 @@
 .hgrp__c{display:grid;place-items:center;width:24px;height:24px;transition:transform var(--dur) var(--ease)}.hgrp__c .ico{width:16px;height:16px}.hgrp__h[aria-expanded=true] .hgrp__c{transform:rotate(90deg)}
 .hgrp__l{display:flex;flex-direction:column;gap:var(--sp-2)}
 @media(max-width:800px){.hgrp__h{grid-template-columns:24px minmax(0,1fr) auto}.hgrp__h .hint{display:none}}
+.ig--story{grid-template-columns:minmax(0,1fr);max-width:480px}

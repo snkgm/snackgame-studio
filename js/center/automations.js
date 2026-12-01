@@ -1,13 +1,13 @@
-import {db} from "../app/db.js?v=20261201p";
-import {store} from "../app/store.js?v=20261201p";
-import {lightbox} from "../app/lightbox.js?v=20261201p";
-import {I} from "../app/icons.js?v=20261201p";
-import {esc,toast,modal} from "../app/ui.js?v=20261201p";
-import {fmtById} from "../app/formats.js?v=20261201p";
-import {STAGES} from "../studio/pipeline.js?v=20261201p";
-import {schedBody,schedClick,schedChange} from "./schedUi.js?v=20261201p";
-import {fmtMadrid,scheduleDates,parseList} from "../studio/schedule.js?v=20261201p";
-import {loadUploads,ago,daysSince,REPEAT_DAYS} from "../studio/history.js?v=20261201p";
+import {db} from "../app/db.js?v=20261201q";
+import {store} from "../app/store.js?v=20261201q";
+import {lightbox} from "../app/lightbox.js?v=20261201q";
+import {I} from "../app/icons.js?v=20261201q";
+import {esc,toast,modal} from "../app/ui.js?v=20261201q";
+import {fmtById} from "../app/formats.js?v=20261201q";
+import {STAGES} from "../studio/pipeline.js?v=20261201q";
+import {schedBody,schedClick,schedChange} from "./schedUi.js?v=20261201q";
+import {fmtMadrid,scheduleDates,parseList} from "../studio/schedule.js?v=20261201q";
+import {loadUploads,ago,daysSince,REPEAT_DAYS} from "../studio/history.js?v=20261201q";
 const STG={pending:0,downloading:.15,removing_bg:.4,analyzing:.6,background:.7,composing:.82,saving:.95,scheduled:1,error:1,cancelled:1},STN={downloading:"descargando fotos",removing_bg:"quitando fondos",analyzing:"analizando colores",background:"generando fondo",composing:"componiendo",saving:"guardando"};
 let drainBusy=false;
 const IGD={mode:"prueba",loc:true,alt:"",collab:""};
@@ -98,6 +98,8 @@ export function mountCampaign(root,id){
     if(!openIg.has(i.id))return "";
     if(!ps.length)return `<div class="ig"><p class="hint">Disponible cuando se generen las imágenes.</p></div>`;
     const g=igOf(ps,i),c=ps[0].caption||"",pub=ps.every(p=>p.status==="published");
+    if(ps[0].format==="story-9x16")return `<div class="ig ig--story" data-igf="${i.id}"><div class="ig__c"><label>Modo<select class="select" data-k="mode"${pub?" disabled":""}><option value="prueba"${g.mode!=="publicar"?" selected":""}>Prueba (valida, no publica)</option><option value="publicar"${g.mode==="publicar"?" selected":""}>Publicar en Instagram</option></select></label>
+<small class="hint">Las historias solo publican la imagen: Instagram no admite descripción, texto alternativo, colaboradores ni ubicación en historias. Cuenta @snackgame.es${pub?" · ya publicada":""}. En modo Publicar sale a su hora (≤5 min de margen).</small></div></div>`;
     return `<div class="ig" data-igf="${i.id}"><div class="ig__w"><label>Descripción (con # y @)</label><textarea class="input area" data-k="caption" rows="6" maxlength="2200" placeholder="Escribe la descripción y los hashtags…"${pub?" disabled":""}>${esc(c)}</textarea><small class="hint" data-cnt>${c.length}/2200 · ${(c.match(/#[\p{L}\d_]+/gu)||[]).length}/5 hashtags</small></div>
 <div class="ig__c"><label>Modo<select class="select" data-k="mode"${pub?" disabled":""}><option value="prueba"${g.mode!=="publicar"?" selected":""}>Prueba (valida, no publica)</option><option value="publicar"${g.mode==="publicar"?" selected":""}>Publicar en Instagram</option></select></label>
 <label>Texto alternativo de las imágenes<input class="input" data-k="alt" value="${esc(g.alt)}"></label>
@@ -184,13 +186,13 @@ ${banner}${errs}
   const igSave=async f=>{
     const id_=f.dataset.igf,ps=posts.filter(p=>p.item_id===id_);if(!ps.length)return;
     const v=k=>f.querySelector(`[data-k=${k}]`),it=items.find(x=>x.id===id_);
-    const ig={mode:v("mode").value,alt:v("alt").value.trim(),collab:v("collab").value.trim(),loc:v("loc").checked},caption=v("caption").value;
-    try{await Promise.all(ps.map(p=>{const patch={caption,assets:{...p.assets,ig}};
+    const only=!v("caption"),ig=only?{...igOf(ps,it),mode:v("mode").value}:{mode:v("mode").value,alt:v("alt").value.trim(),collab:v("collab").value.trim(),loc:v("loc").checked},caption=only?undefined:v("caption").value;
+    try{await Promise.all(ps.map(p=>{const patch={assets:{...p.assets,ig}};if(caption!==undefined)patch.caption=caption;
       if(ig.mode==="publicar"&&p.status==="review")patch.status="scheduled";
       Object.assign(p,patch);return db.update("posts",p.id,patch)}));}catch(er){toast(er.message,{kind:"err"})}
   };
   P.addEventListener("change",async e=>{const t=e.target;if(!t.dataset||t.dataset.a!=="swpub")return;
-    const on=t.checked,miss=posts.filter(p=>p.status!=="published"&&!(p.caption||"").trim()).length;
+    const on=t.checked,miss=posts.filter(p=>p.status!=="published"&&p.format!=="story-9x16"&&!(p.caption||"").trim()).length;
     const go=async()=>{try{await setAll(on?"publicar":"prueba");toast(on?"Publicación automática activada":"Publicación automática desactivada")}catch(er){toast(er.message,{kind:"err"})}paint()};
     if(on&&miss){t.checked=false;modal("Activar publicación",`<p>${miss} publicación${miss>1?"es":""} sin descripción darán error al llegar su hora. ¿Activar igualmente?</p>`,{ok:"Activar",onOk:go});return}
     if(on&&!posts.length){t.checked=false;toast("Aún no hay publicaciones generadas",{kind:"err"});return}
@@ -204,18 +206,19 @@ ${banner}${errs}
       toast("En cola: se publica en unos minutos");paint()}});
   }
   function editCamp(){
+    const STORY=(C.formats||[]).length>0&&(C.formats||[]).every(x=>x==="story-9x16");
     const td=new Date().toLocaleDateString("sv",{timeZone:"Europe/Madrid"}),c=C.schedule||{};
     const S={mode:c.mode||"weekdays",days:c.days||[0,2,4],every:c.every||1,hours:c.hours||6,time:c.time||"18:00",start:c.start&&c.start>td?c.start:td};
     const m=modal("Editar automatización",`<div class="field"><label for="en">Nombre</label><input class="input" id="en" value="${esc(C.name)}"></div>
 <h3 class="mh">Frecuencia y horario</h3><p class="hint">Se reprograman las publicaciones sin publicar a partir del primer día indicado.</p><div id="sx" class="sx">${schedBody(S)}</div>
 <h3 class="mh">Valores de publicación (todas las sin publicar)</h3>
-<div class="row2"><div class="field"><label for="em">Modo</label><select class="select" id="em"><option value="">No cambiar</option><option value="prueba">Prueba</option><option value="publicar">Publicar en Instagram</option></select></div><div class="field"><label for="el">Ubicación</label><select class="select" id="el"><option value="">No cambiar</option><option value="1">Con ubicación de la tienda</option><option value="0">Sin ubicación</option></select></div></div>
-<div class="field"><label for="ec">Colaboradores (@usuario, coma). Vacío = no cambiar</label><input class="input" id="ec" placeholder="opcional"></div>`,{ok:"Guardar cambios",wide:true,onOk:async f=>{
+<div class="row2"><div class="field"><label for="em">Modo</label><select class="select" id="em"><option value="">No cambiar</option><option value="prueba">Prueba</option><option value="publicar">Publicar en Instagram</option></select></div>${STORY?"":`<div class="field"><label for="el">Ubicación</label><select class="select" id="el"><option value="">No cambiar</option><option value="1">Con ubicación de la tienda</option><option value="0">Sin ubicación</option></select></div>`}</div>
+${STORY?`<p class="hint">Las historias solo publican la imagen: sin descripción, ubicación ni colaboradores.</p>`:`<div class="field"><label for="ec">Colaboradores (@usuario, coma). Vacío = no cambiar</label><input class="input" id="ec" placeholder="opcional"></div>`}`,{ok:"Guardar cambios",wide:true,onOk:async f=>{
       const name=f.querySelector("#en").value.trim()||C.name,sched={...C.schedule,...S,tz:"Europe/Madrid"};
       const unpub=items.filter(i=>!isPub(psOf(i))),ds=scheduleDates(sched,unpub.length);
       await db.update("campaigns",id,{name,schedule:sched});C={...C,name,schedule:sched};
       await Promise.all(unpub.map(async(it,k)=>{if(!ds[k])return;await db.update("campaign_items",it.id,{scheduled_at:ds[k]});await fetch(`${db.REST}posts?item_id=eq.${it.id}&status=neq.published`,{method:"PATCH",headers:db.H,body:JSON.stringify({scheduled_at:ds[k]})})}));
-      const mode=f.querySelector("#em").value,loc=f.querySelector("#el").value,col=f.querySelector("#ec").value.trim();
+      const mode=f.querySelector("#em").value,loc=STORY?"":f.querySelector("#el").value,col=STORY?"":f.querySelector("#ec").value.trim();
       if(mode||loc||col)await Promise.all(posts.filter(p=>p.status!=="published").map(p=>{const it=items.find(x=>x.id===p.item_id)||{name:""},g={...igOf([p],it)};if(mode)g.mode=mode;if(loc)g.loc=loc==="1";if(col)g.collab=col;
         const patch={assets:{...p.assets,ig:g}};if(g.mode==="publicar"&&p.status==="review")patch.status="scheduled";return db.update("posts",p.id,patch)}));
       await load();toast("Automatización actualizada")}});
