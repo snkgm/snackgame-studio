@@ -1,20 +1,21 @@
-import {getPfx,setPfx,applyPfx} from "./photofx.js?v=20261201b";
-import {StaticCanvas,Canvas,Rect,Circle,Ellipse,Triangle,Polygon,Line,FabricObject,Textbox,FabricImage,Point,Shadow,controlsUtils,filters as FX} from "../../vendor/fabric.min.mjs?v=20261201b";
-import {bgDataUrl,bgColors,BG_DEFAULT,gradDataUrl} from "../img/background.js?v=20261201b";
-import {loadSnap,snapMove,snapResize} from "./snap.js?v=20261201b";
-import {renderOverlay,overlayById} from "../img/overlays.js?v=20261201b";
-import {renderBgFx,fxActive,renderFloorShadow,FLOOR_DEFAULT} from "../img/fx.js?v=20261201b";
-import {contrastText,shade,lumOf,rgbToHex} from "../img/color.js?v=20261201b";
-import {autoFit} from "./textfx.js?v=20261201b";
+import {getPfx,setPfx,applyPfx} from "./photofx.js?v=20261201c";
+import {StaticCanvas,Canvas,Rect,Circle,Ellipse,Triangle,Polygon,Line,FabricObject,Textbox,FabricImage,Point,Shadow,controlsUtils,filters as FX} from "../../vendor/fabric.min.mjs?v=20261201c";
+import {bgDataUrl,bgColors,BG_DEFAULT,gradDataUrl} from "../img/background.js?v=20261201c";
+import {loadSnap,snapMove,snapResize} from "./snap.js?v=20261201c";
+import {renderOverlay,overlayById} from "../img/overlays.js?v=20261201c";
+import {renderBgFx,fxActive,renderFloorShadow,FLOOR_DEFAULT} from "../img/fx.js?v=20261201c";
+import {contrastText,shade,lumOf,rgbToHex} from "../img/color.js?v=20261201c";
+import {autoFit} from "./textfx.js?v=20261201c";
 const _tid=Textbox.prototype.initDimensions;
 Textbox.prototype.initDimensions=function(){_tid.call(this);if(this.boxH&&this.boxH>this.height)this.height=this.boxH};
-const PROPS=["pfx","boxH","name","locked","role","field","pattern","rule","orig","gen","caps","capsRaw","afit","afmax","afw","globalCompositeOperation"];
+const PROPS=["pfx","boxH","name","locked","role","field","pattern","rule","orig","slot","gen","caps","capsRaw","afit","afmax","afw","globalCompositeOperation"];
 const PLACE="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEAAAAALAAAAAABAAEAAAIA";
 export const BLENDS=[["source-over","Normal"],["multiply","Multiplicar"],["screen","Trama"],["lighter","Sumar (Add)"],["overlay","Superponer"],["soft-light","Luz suave"],["hard-light","Luz fuerte"],["darken","Oscurecer"],["lighten","Aclarar"],["color-dodge","Sobreexponer color"],["color-burn","Subexponer color"]];
 const _toObj=FabricImage.prototype.toObject;FabricImage.prototype.toObject=function(p){const j=_toObj.call(this,p);if(this.gen)j.src=PLACE;return j};
 const BLOBS=new Map();
 async function genUrl(k,s){const key=k+":"+s;if(BLOBS.has(key))return BLOBS.get(key);const c=renderOverlay(k,1080,1440,s);const u=URL.createObjectURL(await new Promise(r=>c.toBlob(r,"image/png")));BLOBS.set(key,u);return u}
 const DERIVED=["bgfx","floorshadow"];
+const SLOT_RULE={cx:.74,cy:.76,maxW:.42,maxH:.3};
 export const FIELDS={name:"Nombre del producto",number:"Número",collection:"Colección",price:"Precio",category:"Categoría",web:"snackgame.es",hashtag:"#Hashtag",tagline:"Frase del producto",desc:"Descripción breve"};
 FabricObject.customProperties=PROPS;
 const PAD=48,MAX_HIST=50;
@@ -193,23 +194,29 @@ export class Editor{
   }
   floorOf(o){return {...FLOOR_DEFAULT,...((o&&o.rule&&o.rule.floor)||{})}}
   applyFloorShadow(){
-    const p=this.productLayer();let sh=this.canvas.getObjects().find(x=>x.role==="floorshadow");
-    const rf=p&&p.rule&&p.rule.floor,el=p&&p.getElement&&p.getElement();
+    const C=this.canvas,ps=this.productLayers(),old=C.getObjects().filter(x=>x.role==="floorshadow"),keep=new Set();
     this._derived=true;
     try{
-      if(!p||!rf||rf.on===false||!el||p.visible===false){if(sh)this.canvas.remove(sh);return}
-      const q=p.getCoords(),xs=q.map(a=>a.x),ys=q.map(a=>a.y),x=Math.min(...xs),y=Math.min(...ys);
-      const r=renderFloorShadow(el,{x,y,w:Math.max(...xs)-x,h:Math.max(...ys)-y},this.floorOf(p));
-      if(!r){if(sh)this.canvas.remove(sh);return}
-      if(sh){sh.setElement(r.canvas);sh.set({width:r.canvas.width,height:r.canvas.height,left:r.left,top:r.top});sh.dirty=true;sh.setCoords()}
-      else{sh=new FabricImage(r.canvas,{left:r.left,top:r.top,originX:"left",originY:"top",selectable:false,evented:false,excludeFromExport:true,role:"floorshadow",name:"Sombra de suelo",hoverCursor:"default"})}
-      if(!sh.canvas)this.canvas.insertAt(Math.max(0,this.canvas.getObjects().indexOf(p)),sh);
-      else{const i=this.canvas.getObjects().indexOf(p),j=this.canvas.getObjects().indexOf(sh);if(j!==i-1&&i>0)this.canvas.moveObjectTo(sh,j<i?i-1:i)}
+      for(const p of ps){
+        const rf=p.rule&&p.rule.floor,el=p.getElement&&p.getElement();
+        let sh=old.find(x=>x._for===p);
+        if(!rf||rf.on===false||!el||p.visible===false)continue;
+        const q=p.getCoords(),xs=q.map(a=>a.x),ys=q.map(a=>a.y),x=Math.min(...xs),y=Math.min(...ys);
+        const r=renderFloorShadow(el,{x,y,w:Math.max(...xs)-x,h:Math.max(...ys)-y},this.floorOf(p));
+        if(!r)continue;
+        if(sh){sh.setElement(r.canvas);sh.set({width:r.canvas.width,height:r.canvas.height,left:r.left,top:r.top});sh.dirty=true;sh.setCoords()}
+        else{sh=new FabricImage(r.canvas,{left:r.left,top:r.top,originX:"left",originY:"top",selectable:false,evented:false,excludeFromExport:true,role:"floorshadow",name:"Sombra de suelo",hoverCursor:"default"});sh._for=p}
+        keep.add(sh);
+        const L=C.getObjects(),i=L.indexOf(p);
+        if(!sh.canvas)C.insertAt(Math.max(0,i),sh);
+        else{const j=L.indexOf(sh);if(j!==i-1&&i>0)C.moveObjectTo(sh,j<i?i-1:i)}
+      }
+      old.forEach(x=>{if(!keep.has(x))C.remove(x)});
     }finally{this._derived=false}
-    this.canvas.requestRenderAll();
+    C.requestRenderAll();
   }
-  setFloor(patch,{commit=true}={}){const p=this.productLayer();if(!p)return;p.set("rule",{...this.ruleOf(p),floor:{...FLOOR_DEFAULT,...(p.rule&&p.rule.floor||{}),...patch}});this.applyFloorShadow();if(commit)this.commit()}
-  autoFloor(){const p=this.productLayer();if(!p)return;const w=p.getScaledWidth();this.setFloor({...FLOOR_DEFAULT,on:true,blur:Math.round(w*.045),opacity:60,dy:0,dx:0,z:0,size:100,persp:35,intensity:70,soft:50,spread:0,angle:90,color:"#000000"})}
+  setFloor(patch,{commit=true,o}={}){const p=o||this.productLayer();if(!p)return;p.set("rule",{...this.ruleOf(p),floor:{...FLOOR_DEFAULT,...(p.rule&&p.rule.floor||{}),...patch}});this.applyFloorShadow();if(commit)this.commit()}
+  autoFloor(o){const p=o||this.productLayer();if(!p)return;const w=p.getScaledWidth();this.setFloor({...FLOOR_DEFAULT,on:true,blur:Math.round(w*.045),opacity:60,dy:0,dx:0,z:0,size:100,persp:35,intensity:70,soft:50,spread:0,angle:90,color:"#000000"},{o:p})}
   async rebuild(){await this.regenGen();this.applyBgFx();this.applyFloorShadow()}
   setSnap(p){this.snapCfg={...this.snapCfg,...p};this.emit("snap")}
   addShape(kind){
@@ -253,8 +260,9 @@ export class Editor{
     this.canvas.requestRenderAll();this.applyBgFx();this.applyColorRules();
     if(snap)this.commit();else this.emit("change");
   }
-  productLayer(){return this.canvas.getObjects().find(o=>o.role==="product")||null}
-  ruleOf(o){return {cx:.5,cy:.5,maxW:.8,maxH:.6,angle:0,shadow:false,...(this.cfg.product||{}),...((o&&o.rule)||{})}}
+  productLayers(){return this.canvas.getObjects().filter(o=>o.role==="product").sort((a,b)=>(a.slot||1)-(b.slot||1))}
+  productLayer(slot=1){return this.productLayers().find(o=>(o.slot||1)===slot)||null}
+  ruleOf(o){const n=(o&&o.slot)||1;return {cx:.5,cy:.5,maxW:.8,maxH:.6,angle:0,shadow:false,...(n>1?SLOT_RULE:(this.cfg.product||{})),...((o&&o.rule)||{})}}
   placeProduct(o=this.productLayer()){
     if(!o)return;const r=this.ruleOf(o);
     const k=Math.min(r.maxW*this.W/o.width,r.maxH*this.H/o.height);
@@ -267,17 +275,36 @@ export class Editor{
     o.set("rule",{...this.ruleOf(o),cx:+(c.x/this.W).toFixed(4),cy:+(c.y/this.H).toFixed(4),maxW:+(w/this.W).toFixed(4),maxH:+(h/this.H).toFixed(4),angle:Math.round(o.angle||0),shadow:!!o.shadow});
     this.snap();this.emit("change");
   }
-  async setProductImage(url,{orig,place=true}={}){
-    let o=this.productLayer();
-    if(o){await o.setSrc(url,{crossOrigin:"anonymous"});o.set({orig:orig||url});if(o.pfx)applyPfx(o);o.setCoords()}
+  async setProductImage(url,{orig,place=true,slot=1,target}={}){
+    let o=target||this.productLayer(slot);
+    if(o){await o.setSrc(url,{crossOrigin:"anonymous"});o.set({orig:orig||url,cropX:0,cropY:0});if(o.pfx)applyPfx(o);o.setCoords()}
     else{
       const img=await FabricImage.fromURL(url,{crossOrigin:"anonymous"});
-      img.set({name:"Producto",role:"product",orig:orig||url,originX:"left",originY:"top"});
-      this.canvas.add(img);const bg=this.bgLayer();if(bg)this.canvas.moveObjectTo(img,this.canvas.getObjects().indexOf(bg)+1);o=img;
+      img.set({name:slot>1?"Producto "+slot:"Producto",role:"product",slot,orig:orig||url,originX:"left",originY:"top"});
+      this.canvas.add(img);const L=this.canvas.getObjects(),top=this.productLayers().filter(x=>x!==img).pop(),bg=this.bgLayer();
+      this.canvas.moveObjectTo(img,top?L.indexOf(top)+1:bg?L.indexOf(bg)+1:0);o=img;
     }
-    if(/ejemplo/i.test(o.name||""))o.set("name","Producto");
+    if(/ejemplo/i.test(o.name||""))o.set("name",(o.slot||1)>1?"Producto "+o.slot:"Producto");
     if(place)this.placeProduct(o);
     this.canvas.requestRenderAll();return o;
+  }
+  setProductSlot(o,n){
+    if(n>0){
+      const ex=this.productLayer(n);if(ex&&ex!==o)throw new Error("Ya existe el Producto "+n+". Cámbiale antes el uso.");
+      const was=o.role==="product";
+      o.set({role:"product",slot:n,name:n>1?"Producto "+n:"Producto"});
+      if(!was||!o.rule)this.captureProductRule(o);
+    }else if(o.role==="product"){
+      o.set({role:"decor",slot:undefined,rule:undefined,shadow:o.shadow});
+      if(/^Producto/.test(o.name||""))o.set("name","Imagen");
+    }
+    this.applyFloorShadow();this.commit();
+  }
+  async replaceImage(o,url,{orig}={}){
+    const c=o.getCenterPoint();
+    await o.setSrc(url,{crossOrigin:"anonymous"});
+    o.set({orig:orig||o.orig||url,cropX:0,cropY:0});if(o.pfx)applyPfx(o);
+    o.setPositionByOrigin(c,"center","center");o.setCoords();this.canvas.requestRenderAll();return o;
   }
   colors(){return bgColors(this.bgCfg,this.palette)}
   bgLumAt(o){

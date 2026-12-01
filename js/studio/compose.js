@@ -1,8 +1,8 @@
-import {withHeadless} from "./headless.js?v=20261201b";
-import {buildSkeleton} from "./skeleton.js?v=20261201b";
-import {fmtById} from "../app/formats.js?v=20261201b";
-import {cutoutFor} from "../img/matting.js?v=20261201b";
-import {extractPalette} from "../img/color.js?v=20261201b";
+import {withHeadless} from "./headless.js?v=20261201c";
+import {buildSkeleton} from "./skeleton.js?v=20261201c";
+import {fmtById} from "../app/formats.js?v=20261201c";
+import {cutoutFor} from "../img/matting.js?v=20261201c";
+import {extractPalette} from "../img/color.js?v=20261201c";
 const loadImg=u=>new Promise((res,rej)=>{const i=new Image();i.crossOrigin="anonymous";i.onload=()=>res(i);i.onerror=()=>rej(new Error("No se pudo cargar la imagen del producto"));i.src=u});
 export async function composePost({tplData,fmtId,product,names,blob,onProgress,cutUrl,bgOverride}){
   const fmt=fmtById(fmtId);
@@ -30,10 +30,13 @@ export async function composePost({tplData,fmtId,product,names,blob,onProgress,c
     return {data:ed.toData(),product:ed.product,thumb,cutUrl:prodUrl};
   });
 }
-export async function composeMulti({tplData,fmtId,product,names,cutUrls,origs,bgOverride,onStage}){
+const grp=(a,n)=>{const g=[];for(let i=0;i<a.length;i+=n)g.push(a.slice(i,i+n));return g};
+export async function composeMulti({tplData,fmtId,product,names,cutUrls:allCuts,origs:allOrigs,bgOverride,onStage}){
   const fmt={...fmtById(fmtId)};
   let base=tplData||await buildSkeleton(fmtId,names);
-  const c0=base.slides&&base.slides.length?base.slides[0]:base.c,multi=cutUrls.length>1;
+  const c0=base.slides&&base.slides.length?base.slides[0]:base.c;
+  const per=Math.max(1,...((c0&&c0.objects)||[]).filter(o=>o.role==="product").map(o=>o.slot||1));
+  const cutUrls=grp(allCuts,per),origs=allOrigs&&grp(allOrigs,per),multi=cutUrls.length>1;
   const ts=multi&&base.slides&&base.slides.length>1?base.slides:null;
   base={...base,c:multi?undefined:c0,slides:multi?(ts?ts.slice(0,cutUrls.length):[c0]):undefined};
   if(multi)fmt.slides=true;
@@ -42,9 +45,10 @@ export async function composeMulti({tplData,fmtId,product,names,cutUrls,origs,bg
     ed.product={...(product||{})};
     if(bgOverride)ed.cfg.bg={...ed.bgCfg,...bgOverride};
     onStage?.("analyzing");
-    ed.palette=extractPalette(await loadImg(cutUrls[0]));
+    ed.palette=extractPalette(await loadImg(cutUrls[0][0]));
     onStage?.("background");
-    await ed.setProductImage(cutUrls[0],{orig:origs&&origs[0]});
+    const fill=async i=>{const g=cutUrls[i];for(let k=0;k<g.length;k++)await ed.setProductImage(g[k],{orig:origs&&origs[i][k],slot:k+1});ed.productLayers().filter(o=>(o.slot||1)>g.length).forEach(o=>ed.canvas.remove(o));ed.applyFloorShadow()};
+    await fill(0);
     if(ed.cfg.bg&&(ed.cfg.bg.mode==="auto"||bgOverride))await ed.applyBg();else ed.applyColorRules();
     ed.applyFields();
     onStage?.("composing");
@@ -52,8 +56,8 @@ export async function composeMulti({tplData,fmtId,product,names,cutUrls,origs,bg
     let bgBlob=null;
     try{const b=ed.bgLayer();if(b)bgBlob=await (await fetch(b.toDataURL({format:"jpeg",quality:.85}))).blob()}catch{}
     for(let i=1;i<cutUrls.length;i++){
-      if(ts&&i<ts.length){await ed.gotoSlide(i);await ed.setProductImage(cutUrls[i],{orig:origs&&origs[i]});if(ed.cfg.bg&&(ed.cfg.bg.mode==="auto"||bgOverride))await ed.applyBg();else ed.applyColorRules();ed.applyFields()}
-      else{await ed.newSlide(true);await ed.setProductImage(cutUrls[i],{orig:origs&&origs[i]})}
+      if(ts&&i<ts.length){await ed.gotoSlide(i);await fill(i);if(ed.cfg.bg&&(ed.cfg.bg.mode==="auto"||bgOverride))await ed.applyBg();else ed.applyColorRules();ed.applyFields()}
+      else{await ed.newSlide(true);await fill(i)}
     }
     if(ed.slides)await ed.gotoSlide(0);
     const finals=(await ed.exportAll("jpg")).map(s=>s.blob);

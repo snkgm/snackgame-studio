@@ -1,6 +1,6 @@
-import {modal,toast,esc} from "../app/ui.js?v=20261201b";
-import {outline,simplify,polyToMask,trimCanvas,uploadCut} from "../img/matting.js?v=20261201b";
-import {applyProductImage} from "./product.js?v=20261201b";
+import {modal,toast,esc} from "../app/ui.js?v=20261201c";
+import {outline,simplify,polyToMask,trimCanvas,uploadCut} from "../img/matting.js?v=20261201c";
+import {applyProductImage} from "./product.js?v=20261201c";
 const load=u=>new Promise((res,rej)=>{const i=new Image();i.crossOrigin="anonymous";i.onload=()=>res(i);i.onerror=()=>rej(new Error("No se pudo cargar la imagen"));i.src=u});
 const BGS={checker:"Cuadros",dark:"Oscuro",white:"Blanco",red:"Rojo"};
 export async function openPointsCut(ed,o){
@@ -21,7 +21,7 @@ export async function openPointsCut(ed,o){
     if(S.pts.length<3)throw new Error("Coloca al menos 3 puntos");
     const tt=toast("Aplicando recorte…",{ms:600000});
     try{const out=cut(),blob=await new Promise(r=>out.toBlob(r,"image/png")),url=await uploadCut(blob);
-      const r=await applyProductImage(ed,{orig:url,remove:false});if(r)r.orig=origUrl;tt.close();toast("Recorte aplicado")}
+      const r=await applyProductImage(ed,{orig:url,remove:false,target:o});if(r)r.orig=origUrl;tt.close();toast("Recorte aplicado")}
     catch(e){tt.close();throw e}}});
   const $=q=>m.el.querySelector(q),st=$("#pt-st"),cv=$("#pt-c"),lp=$("#pt-l"),g=cv.getContext("2d"),lg=lp.getContext("2d");let dpr=1;
   const resize=()=>{dpr=window.devicePixelRatio||1;cv.width=st.clientWidth*dpr;cv.height=st.clientHeight*dpr;draw()};

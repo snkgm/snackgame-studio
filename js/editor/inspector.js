@@ -1,20 +1,20 @@
-import {toggleCaps,toggleNoFill,toggleAutoFit,autoFit,isClear} from "./textfx.js?v=20261201b";
-import {I} from "../app/icons.js?v=20261201b";
-import {esc} from "../app/ui.js?v=20261201b";
-import {FONTS,loadFont} from "../app/fonts.js?v=20261201b";
-import {FORMATS} from "../app/formats.js?v=20261201b";
-import {safeOf} from "../studio/skeleton.js?v=20261201b";
-import {mountBgPanel} from "./bgpanel.js?v=20261201b";
-import {applyProductImage,openProductPicker} from "./product.js?v=20261201b";
-import {toast} from "../app/ui.js?v=20261201b";
-import {mattingDefaults} from "../img/matting.js?v=20261201b";
-import {store} from "../app/store.js?v=20261201b";
-import {FIELDS,BLENDS} from "./editor.js?v=20261201b";
-import {enhance} from "./accordion.js?v=20261201b";
-import {saveSnap} from "./snap.js?v=20261201b";
-import {TEXT_STYLES,restyle} from "./textstyles.js?v=20261201b";
-import {PF_PRESETS,CATS,getPfx,setPfx,undoPfx,resetCat,resetAll,applyPreset,applyPfx} from "./photofx.js?v=20261201b";
-import {Shadow} from "../../vendor/fabric.min.mjs?v=20261201b";
+import {toggleCaps,toggleNoFill,toggleAutoFit,autoFit,isClear} from "./textfx.js?v=20261201c";
+import {I} from "../app/icons.js?v=20261201c";
+import {esc} from "../app/ui.js?v=20261201c";
+import {FONTS,loadFont} from "../app/fonts.js?v=20261201c";
+import {FORMATS} from "../app/formats.js?v=20261201c";
+import {safeOf} from "../studio/skeleton.js?v=20261201c";
+import {mountBgPanel} from "./bgpanel.js?v=20261201c";
+import {applyProductImage,openProductPicker,restoreOriginal} from "./product.js?v=20261201c";
+import {toast} from "../app/ui.js?v=20261201c";
+import {mattingDefaults} from "../img/matting.js?v=20261201c";
+import {store} from "../app/store.js?v=20261201c";
+import {FIELDS,BLENDS} from "./editor.js?v=20261201c";
+import {enhance} from "./accordion.js?v=20261201c";
+import {saveSnap} from "./snap.js?v=20261201c";
+import {TEXT_STYLES,restyle} from "./textstyles.js?v=20261201c";
+import {PF_PRESETS,CATS,getPfx,setPfx,undoPfx,resetCat,resetAll,applyPreset,applyPfx} from "./photofx.js?v=20261201c";
+import {Shadow} from "../../vendor/fabric.min.mjs?v=20261201c";
 const num=(k,l,extra="")=>`<div class="field"><label for="i-${k}">${l}</label><input class="input" type="number" id="i-${k}" data-k="${k}" ${extra}></div>`;
 const rng=(k,l,min,max,step=1)=>`<div class="field"><label for="i-${k}">${l}</label><input type="range" id="i-${k}" data-k="${k}" min="${min}" max="${max}" step="${step}"></div>`;
 const rnum=(k,l,pct)=>`<div class="field"><label for="r-${k}">${l}</label><input class="input" type="number" id="r-${k}" data-r="${k}"${pct?" data-pct":""} step="${pct?1:"any"}"></div>`;
@@ -55,7 +55,8 @@ function textHtml(o){
 }
 const shapeHtml=o=>sec("Reglas de plantilla",COLRULE)+(o.type.toLowerCase()==="line"?sec("Línea",`<div class="row">${col("stroke","Color")}${num("strokeWidth","Grosor","min=1 max=200")}</div>`):sec("Relleno",`<div class="row">${col("fill","Relleno")}${col("stroke","Contorno")}</div><div class="field"><button type="button" class="btn btn--sm" data-nofill>Sin relleno (transparente)</button></div><div class="row">${num("strokeWidth","Grosor","min=0 max=80")}${o.type.toLowerCase()==="rect"?num("rx","Radio","min=0 max=600"):"<span></span>"}</div>`))+
   sec("Sombra",`<label class="chk"><input type="checkbox" data-k="shadowOn"> Sombra</label><div class="row sh">${col("shColor","Color")}${num("shBlur","Difuminado","min=0 max=200")}</div><div class="row sh">${num("shX","Desp. X","")}${num("shY","Desp. Y","")}</div>`,"shadow");
-const productHtml=()=>sec("Opciones de imagen",`<div class="pcut"><button class="btn btn--sm" data-pact="remove">Quitar fondo</button><div class="field"><label for="m-tol">Umbral: <b id="m-tolv">${mattingDefaults.tol}</b></label><input type="range" id="m-tol" min="2" max="60" value="${mattingDefaults.tol}"></div><button class="btn btn--sm" data-pact="remove-ai" title="Recorte con IA, más lento (~40 s la primera vez). Útil si el fondo no es liso.">Quitar con IA</button><button class="btn btn--sm" data-pact="points" title="Coloca los vértices tú mismo (con detección automática de partida)">Quitar con puntos</button></div><span class="hint">Umbral (solo Quitar fondo): bajo protege cajas blancas, alto quita sombras y restos.</span><label class="chk"><input type="checkbox" id="m-holes"${mattingDefaults.holes?" checked":""}> Quitar huecos interiores (entre piernas, asas)</label><div class="row"><button class="btn btn--sm" data-pact="retol">Aplicar a esta imagen</button><button class="btn btn--sm" data-pact="tolglobal" title="Usa este umbral en todas las imágenes nuevas, también en las listas automáticas">Usar como general</button></div><button class="btn btn--sm" data-pact="orig">Restaurar original</button><button class="btn btn--sm" data-pact="change">Cambiar producto…</button>`)+sec("Colocación (regla de plantilla)",`<div class="row">${rnum("cx","Centro X %",1)}${rnum("cy","Centro Y %",1)}</div><div class="row">${rnum("maxW","Ancho máx. %",1)}${rnum("maxH","Alto máx. %",1)}</div><div class="row">${rnum("angle","Rotación inicial")}<label class="chk"><input type="checkbox" data-r="shadow"> Sombra auto</label></div><div class="row"><button class="btn btn--sm" data-pact="apply">Aplicar regla</button><button class="btn btn--sm" data-pact="capture">Usar posición actual</button></div>`);
+const productHtml=o=>sec("Opciones de imagen",`<div class="pcut"><button class="btn btn--sm" data-pact="remove">Quitar fondo</button><div class="field"><label for="m-tol">Umbral: <b id="m-tolv">${mattingDefaults.tol}</b></label><input type="range" id="m-tol" min="2" max="60" value="${mattingDefaults.tol}"></div><button class="btn btn--sm" data-pact="remove-ai" title="Recorte con IA, más lento (~40 s la primera vez). Útil si el fondo no es liso.">Quitar con IA</button><button class="btn btn--sm" data-pact="points" title="Coloca los vértices tú mismo (con detección automática de partida)">Quitar con puntos</button></div><span class="hint">Umbral (solo Quitar fondo): bajo protege cajas blancas, alto quita sombras y restos.</span><label class="chk"><input type="checkbox" id="m-holes"${mattingDefaults.holes?" checked":""}> Quitar huecos interiores (entre piernas, asas)</label><div class="row"><button class="btn btn--sm" data-pact="retol">Aplicar a esta imagen</button><button class="btn btn--sm" data-pact="tolglobal" title="Usa este umbral en todas las imágenes nuevas, también en las listas automáticas">Usar como general</button></div><button class="btn btn--sm" data-pact="orig">Restaurar original</button>${o.role==="product"?`<button class="btn btn--sm" data-pact="change">Cambiar ${(o.slot||1)>1?"producto "+o.slot:"producto"}…</button>`:""}`)+(o.role==="product"?sec("Colocación (regla de plantilla)",`<div class="row">${rnum("cx","Centro X %",1)}${rnum("cy","Centro Y %",1)}</div><div class="row">${rnum("maxW","Ancho máx. %",1)}${rnum("maxH","Alto máx. %",1)}</div><div class="row">${rnum("angle","Rotación inicial")}<label class="chk"><input type="checkbox" data-r="shadow"> Sombra auto</label></div><div class="row"><button class="btn btn--sm" data-pact="apply">Aplicar regla</button><button class="btn btn--sm" data-pact="capture">Usar posición actual</button></div>`):"");
+const slotHtml=o=>`<section class="sec"><div class="sec__head"><span class="label">Uso en la plantilla</span></div><div class="field"><label for="i-pslot">Esta imagen es</label><select class="select" id="i-pslot" data-pslot><option value="0">Imagen normal</option>${[1,2,3].map(n=>`<option value="${n}">Producto ${n}</option>`).join("")}</select><span class="hint">Los productos se sustituyen solos al aplicar la plantilla a otro producto. Producto 1 = foto principal, Producto 2 = segunda foto.</span></div></section>`;
 const FL=[["dx","Desplazamiento X",-600,600],["dy","Desplazamiento Y",-600,600],["z","Elevación (Z) · negativo = detrás de la caja",-600,600],["opacity","Opacidad",0,100],["blur","Difuminación",0,200],["spread","Expansión / contracción",-100,200],["size","Tamaño %",30,250],["angle","Ángulo de proyección",0,180],["intensity","Intensidad",0,100],["soft","Suavidad",0,100],["persp","Perspectiva (aplanado)",0,100],["skew","Inclinación de perspectiva",-100,100],["vscale","Altura de la sombra %",20,300]];
 const floorHtml=()=>sec("Sombra de suelo",`<label class="chk"><input type="checkbox" data-fl="on"> Activar sombra de contacto</label>${FL.map(([k,l,a,b])=>`<div class="field"><label for="fl-${k}">${l}: <b data-flv="${k}"></b></label><input type="range" id="fl-${k}" data-fl="${k}" min="${a}" max="${b}"></div>`).join("")}<div class="field"><label for="fl-color">Color</label><input class="input" type="color" id="fl-color" data-fl="color"></div><button class="btn btn--sm" data-pact="autofloor" title="Recalcula los valores a partir de la silueta del producto">Restablecer automático</button><span class="hint">Se calcula con la silueta del producto, sigue al producto y se guarda en la plantilla.</span>`,"floor");
 const blendHtml=o=>sec("Fusión",`<div class="field"><label for="i-blend">Modo de fusión</label><select class="select" id="i-blend" data-k="blend">${BLENDS.map(([v,l])=>`<option value="${v}">${l}</option>`).join("")}</select></div>`,"blend");
@@ -69,8 +70,9 @@ const photoHtml=o=>sec("Ajustes básicos",CATS.A.map(prx).join("")+rst("A"),"px-
 +sec("Apariencia",`${rng("opacity","Opacidad",0,100)}${prx("round")}<div class="row">${col("stroke","Borde")}${num("strokeWidth","Grosor","min=0")}</div><button class="btn btn--sm" data-pact="glow">Resplandor</button>`,"px-d")
 +sec("Efectos",["vig","grain","duo"].map(prx).join("")+`<div class="row">${`<div class="field"><label for="i-duoA">Duotono A</label><input class="input" type="color" id="i-duoA" data-k="px_duoA"></div><div class="field"><label for="i-duoB">Duotono B</label><input class="input" type="color" id="i-duoB" data-k="px_duoB"></div>`}</div>`+rst("E","Restablecer efectos"),"px-e")
 +sec("Restablecer",`<div class="row"><button class="btn btn--sm" data-pact="pxundo">Deshacer último ajuste</button><button class="btn btn--sm" data-pact="pxall">Recuperar originales</button></div><span class="hint">La imagen original nunca se modifica.</span>`,"px-f");
-const imageHtml=o=>(o.role==="product"?productHtml()+floorHtml():"")+photoHtml(o)+sec("Sombra",`<label class="chk"><input type="checkbox" data-k="shadowOn"> Sombra</label><div class="row sh">${col("shColor","Color")}${num("shBlur","Difuminado","min=0 max=200")}</div><div class="row sh">${num("shX","Desp. X","")}${num("shY","Desp. Y","")}</div>`,"shadow");
-const ORD={"Opciones de imagen":0,"Ajustes básicos":.5,"Efectos":1,"Posición y tamaño":99};
+const cutable=o=>!o.gen&&!["background","overlay","bgfx","floorshadow"].includes(o.role);
+const imageHtml=o=>(cutable(o)?productHtml(o):"")+(o.role==="product"?floorHtml():"")+(cutable(o)?slotHtml(o):"")+photoHtml(o)+sec("Sombra",`<label class="chk"><input type="checkbox" data-k="shadowOn"> Sombra</label><div class="row sh">${col("shColor","Color")}${num("shBlur","Difuminado","min=0 max=200")}</div><div class="row sh">${num("shX","Desp. X","")}${num("shY","Desp. Y","")}</div>`,"shadow");
+const ORD={"Opciones de imagen":0,"Uso en la plantilla":.2,"Ajustes básicos":.5,"Efectos":1,"Posición y tamaño":99};
 const reorder=h=>{const i=h.indexOf('<section class="sec">');if(i<0)return h;const head=h.slice(0,i),parts=h.slice(i).split('<section class="sec">').slice(1).map(x=>'<section class="sec">'+x);
   const k=x=>{const m=/class="label">([^<]*)</.exec(x);const t=m?m[1]:"";return t in ORD?ORD[t]:2};
   return head+parts.map((x,j)=>[x,j]).sort((a,b)=>k(a[0])-k(b[0])||a[1]-b[1]).map(a=>a[0]).join("")};
@@ -130,7 +132,7 @@ export function mountInspector(root,ed,onFormat,getFmt=()=>FORMATS[0],afterProdu
       sec("Plantilla",`<label class="chk"><input type="checkbox" data-cfg="removeBg"${!ed.cfg.product||ed.cfg.product.removeBg!==false?" checked":""}> Quitar el fondo del producto automáticamente</label><span class="hint">Selecciona una capa para editarla, o «Fondo» en la lista de capas.</span>`);
     }
     const t=isText(o),img=o.type.toLowerCase()==="image";
-    return reorder(`<div class="insp__role">${esc(ROLE[o.role]||"Elemento")}<b>${esc(o.name||"")}</b></div>${(!t&&o.role==="overlay"?overlayHtml(o):"")}${t?textHtml(o):img?imageHtml(o)+(o.role==="product"&&getPreset()?sec("Preset del producto",`<button class="btn btn--sm" data-pact="preset" title="Guarda textos y fondo de este producto para reutilizarlos">Guardar como preset del producto</button>`):""):shapeHtml(o)}${t?"":blendHtml(o)}${t?"":transformHtml(o)}`);
+    return reorder(`<div class="insp__role">${esc(ROLE[o.role]||"Elemento")}<b>${esc(o.name||"")}</b></div>${(!t&&o.role==="overlay"?overlayHtml(o):"")}${t?textHtml(o):img?imageHtml(o)+(o.role==="product"&&(o.slot||1)===1&&getPreset()?sec("Preset del producto",`<button class="btn btn--sm" data-pact="preset" title="Guarda textos y fondo de este producto para reutilizarlos">Guardar como preset del producto</button>`):""):shapeHtml(o)}${t?"":blendHtml(o)}${t?"":transformHtml(o)}`);
   }
   function sync(){
     const o=ed.active;
@@ -147,6 +149,7 @@ export function mountInspector(root,ed,onFormat,getFmt=()=>FORMATS[0],afterProdu
     root.querySelectorAll("[data-r]").forEach(el=>{if(el===document.activeElement)return;const r=o.role==="product"?ed.ruleOf(o):(o.rule||{});let v=r[el.dataset.r];if(el.dataset.pct)v=Math.round((v??0)*100);if(el.type==="checkbox")el.checked=!!v;else el.value=v??""});
     root.querySelectorAll(".sh").forEach(r=>r.hidden=!read.shadowOn(o));
     if(o.role==="product"){const F=ed.floorOf(o),on=!!(o.rule&&o.rule.floor&&o.rule.floor.on!==false);root.querySelectorAll("[data-fl]").forEach(el=>{if(el===document.activeElement)return;const k=el.dataset.fl;if(k==="on")el.checked=on;else el.value=F[k]});root.querySelectorAll("[data-flv]").forEach(b=>b.textContent=F[b.dataset.flv])}
+    const ps=root.querySelector("[data-pslot]");if(ps&&ps!==document.activeElement)ps.value=o.role==="product"?(o.slot||1):0;
     const pat=root.querySelector("#pat");if(pat)pat.hidden=!o.field;const pv=root.querySelector("#pv");if(pv){pv.hidden=!o.field;const pi=pv.querySelector("input");if(pi&&pi!==document.activeElement)pi.value=ed.product[o.field]??""}
   }
   let lastSid=null;
@@ -182,7 +185,7 @@ export function mountInspector(root,ed,onFormat,getFmt=()=>FORMATS[0],afterProdu
   });
   root.addEventListener("input",e=>{
     const el=e.target;
-    if(el.dataset.fl&&ed.active&&ed.active.role==="product"){const k=el.dataset.fl;ed.setFloor({[k]:el.type==="checkbox"?el.checked:el.type==="range"?+el.value:el.value,...(k!=="on"&&!(ed.active.rule&&ed.active.rule.floor)?{on:true}:{})},{commit:false});const b=root.querySelector(`[data-flv="${k}"]`);if(b)b.textContent=el.value;if(el.type==="checkbox")ed.commit();return}
+    if(el.dataset.fl&&ed.active&&ed.active.role==="product"){const k=el.dataset.fl;ed.setFloor({[k]:el.type==="checkbox"?el.checked:el.type==="range"?+el.value:el.value,...(k!=="on"&&!(ed.active.rule&&ed.active.rule.floor)?{on:true}:{})},{commit:false,o:ed.active});const b=root.querySelector(`[data-flv="${k}"]`);if(b)b.textContent=el.value;if(el.type==="checkbox")ed.commit();return}
     if(el.dataset.pv!==undefined&&ed.active&&ed.active.field){ed.setProduct({[ed.active.field]:el.value});return}
     if(el.dataset.snap){const v=el.type==="checkbox"?el.checked:+el.value;ed.setSnap({[el.dataset.snap]:v});saveSnap(ed.snapCfg);const sv=root.querySelector("#sn-v");if(sv)sv.textContent=ed.snapCfg.tol;return}
     if(el.id==="m-tol"){root.querySelector("#m-tolv").textContent=el.value;return}
@@ -208,6 +211,7 @@ export function mountInspector(root,ed,onFormat,getFmt=()=>FORMATS[0],afterProdu
     const el=e.target;
     if(el.id==="fmt"){onFormat(el.value);return}
     if(el.dataset.safe)return;
+    if(el.dataset.pslot!==undefined&&ed.active){try{ed.setProductSlot(ed.active,+el.value)}catch(err){toast(err.message,{kind:"err"})}key="";render();return}
     if(el.dataset.fl){ed.commit();return}
     if(ed.active&&(el.dataset.k||el.dataset.r))ed.commit();
   });
@@ -223,9 +227,9 @@ export function mountInspector(root,ed,onFormat,getFmt=()=>FORMATS[0],afterProdu
         if(pa==="retol"||pa==="tolglobal"){
           const tol=+root.querySelector("#m-tol").value,holes=root.querySelector("#m-holes").checked;
           if(pa==="tolglobal"){await store.setMatting(tol,holes);toast("Umbral general guardado: "+tol)}
-          else{const t=toast("Recortando…",{ms:600000});try{await applyProductImage(ed,{orig:o.orig||o.getSrc(),remove:true,tol,holes,force:true},m=>{t.querySelector("span").textContent=m})}finally{t.close()}}
+          else{const t=toast("Recortando…",{ms:600000});try{await applyProductImage(ed,{orig:o.orig||o.getSrc(),remove:true,tol,holes,force:true,target:o},m=>{t.querySelector("span").textContent=m})}finally{t.close()}}
         }
-        else if(pa==="autofloor"){ed.autoFloor();sync()}
+        else if(pa==="autofloor"){ed.autoFloor(o);sync()}
         else if(pa==="ovfit"){const k=Math.max(ed.W/o.width,ed.H/o.height);o.set({scaleX:k,scaleY:k,angle:0});ed.setXY(o,(ed.W-o.width*k)/2,(ed.H-o.height*k)/2);ed.commit()}
         else if(pa==="ovseed"){await ed.reseedOverlay(o)}
         else if(pa==="pxcat"){resetCat(o,CATS[e.target.closest("[data-c]").dataset.c]);ed.commit();key="";render()}
@@ -238,10 +242,10 @@ export function mountInspector(root,ed,onFormat,getFmt=()=>FORMATS[0],afterProdu
         else if(pa==="flipx"){o.set("flipX",!o.flipX);ed.commit()}
         else if(pa==="flipy"){o.set("flipY",!o.flipY);ed.commit()}
         else if(pa==="fxreset"){ed.setFx(o,{bright:0,contrast:0,sat:0,blur:0});ed.commit();sync()}
-        else if(pa==="points"){const {openPointsCut}=await import("./ptcut.js?v=20261125w");await openPointsCut(ed,o)}
-        else if(pa==="remove"||pa==="remove-ai"){const t=toast("Quitando fondo…",{ms:600000});try{await applyProductImage(ed,{orig:o.orig||o.getSrc(),remove:true,method:pa==="remove-ai"?"ai":"auto"},m=>{t.querySelector("span").textContent=m})}finally{t.close()}}
-        else if(pa==="orig"){await ed.setProductImage(o.orig||o.getSrc(),{orig:o.orig});ed.commit()}
-        else if(pa==="change")openProductPicker(ed,afterProduct);
+        else if(pa==="points"){const {openPointsCut}=await import("./ptcut.js?v=20261201c");await openPointsCut(ed,o)}
+        else if(pa==="remove"||pa==="remove-ai"){const t=toast("Quitando fondo…",{ms:600000});try{await applyProductImage(ed,{orig:o.orig||o.getSrc(),remove:true,method:pa==="remove-ai"?"ai":"auto",target:o},m=>{t.querySelector("span").textContent=m})}finally{t.close()}}
+        else if(pa==="orig"){await restoreOriginal(ed,o)}
+        else if(pa==="change")openProductPicker(ed,afterProduct,{slot:o.slot||1});
         else if(pa==="apply"){ed.placeProduct(o);ed.commit()}
         else if(pa==="capture"){ed.captureProductRule(o)}
         else if(pa==="preset"){const f=getPreset();if(f)await f()}
