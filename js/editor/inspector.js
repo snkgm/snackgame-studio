@@ -1,20 +1,20 @@
-import {toggleCaps,toggleNoFill,toggleAutoFit,autoFit,isClear} from "./textfx.js?v=20261201e";
-import {I} from "../app/icons.js?v=20261201e";
-import {esc} from "../app/ui.js?v=20261201e";
-import {FONTS,loadFont} from "../app/fonts.js?v=20261201e";
-import {FORMATS} from "../app/formats.js?v=20261201e";
-import {safeOf} from "../studio/skeleton.js?v=20261201e";
-import {mountBgPanel} from "./bgpanel.js?v=20261201e";
-import {applyProductImage,openProductPicker,restoreOriginal} from "./product.js?v=20261201e";
-import {toast} from "../app/ui.js?v=20261201e";
-import {mattingDefaults} from "../img/matting.js?v=20261201e";
-import {store} from "../app/store.js?v=20261201e";
-import {FIELDS,BLENDS} from "./editor.js?v=20261201e";
-import {enhance} from "./accordion.js?v=20261201e";
-import {saveSnap} from "./snap.js?v=20261201e";
-import {TEXT_STYLES,restyle} from "./textstyles.js?v=20261201e";
-import {PF_PRESETS,CATS,getPfx,setPfx,undoPfx,resetCat,resetAll,applyPreset,applyPfx} from "./photofx.js?v=20261201e";
-import {Shadow} from "../../vendor/fabric.min.mjs?v=20261201e";
+import {toggleCaps,toggleNoFill,toggleAutoFit,autoFit,isClear} from "./textfx.js?v=20261201f";
+import {I} from "../app/icons.js?v=20261201f";
+import {esc} from "../app/ui.js?v=20261201f";
+import {FONTS,loadFont} from "../app/fonts.js?v=20261201f";
+import {FORMATS} from "../app/formats.js?v=20261201f";
+import {safeOf} from "../studio/skeleton.js?v=20261201f";
+import {mountBgPanel} from "./bgpanel.js?v=20261201f";
+import {applyProductImage,openProductPicker,restoreOriginal} from "./product.js?v=20261201f";
+import {toast} from "../app/ui.js?v=20261201f";
+import {mattingDefaults} from "../img/matting.js?v=20261201f";
+import {store} from "../app/store.js?v=20261201f";
+import {FIELDS,BLENDS} from "./editor.js?v=20261201f";
+import {enhance} from "./accordion.js?v=20261201f";
+import {saveSnap} from "./snap.js?v=20261201f";
+import {TEXT_STYLES,restyle} from "./textstyles.js?v=20261201f";
+import {PF_PRESETS,CATS,getPfx,setPfx,undoPfx,resetCat,resetAll,applyPreset,applyPfx} from "./photofx.js?v=20261201f";
+import {Shadow} from "../../vendor/fabric.min.mjs?v=20261201f";
 const num=(k,l,extra="")=>`<div class="field"><label for="i-${k}">${l}</label><input class="input" type="number" id="i-${k}" data-k="${k}" ${extra}></div>`;
 const rng=(k,l,min,max,step=1)=>`<div class="field"><label for="i-${k}">${l}</label><input type="range" id="i-${k}" data-k="${k}" min="${min}" max="${max}" step="${step}"></div>`;
 const rnum=(k,l,pct)=>`<div class="field"><label for="r-${k}">${l}</label><input class="input" type="number" id="r-${k}" data-r="${k}"${pct?" data-pct":""} step="${pct?1:"any"}"></div>`;
@@ -243,7 +243,7 @@ export function mountInspector(root,ed,onFormat,getFmt=()=>FORMATS[0],afterProdu
         else if(pa==="flipx"){o.set("flipX",!o.flipX);ed.commit()}
         else if(pa==="flipy"){o.set("flipY",!o.flipY);ed.commit()}
         else if(pa==="fxreset"){ed.setFx(o,{bright:0,contrast:0,sat:0,blur:0});ed.commit();sync()}
-        else if(pa==="points"){const {openPointsCut}=await import("./ptcut.js?v=20261201e");await openPointsCut(ed,o)}
+        else if(pa==="points"){const {openPointsCut}=await import("./ptcut.js?v=20261201f");await openPointsCut(ed,o)}
         else if(pa==="remove"||pa==="remove-ai"){const t=toast("Quitando fondo…",{ms:600000});try{await applyProductImage(ed,{orig:o.orig||o.getSrc(),remove:true,method:pa==="remove-ai"?"ai":"auto",target:o},m=>{t.querySelector("span").textContent=m})}finally{t.close()}}
         else if(pa==="orig"){await restoreOriginal(ed,o)}
         else if(pa==="change")openProductPicker(ed,afterProduct,{slot:o.slot||1});

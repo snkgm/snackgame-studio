@@ -1,12 +1,13 @@
-import {db} from "../app/db.js?v=20261201e";
-import {store} from "../app/store.js?v=20261201e";
-import {lightbox} from "../app/lightbox.js?v=20261201e";
-import {I} from "../app/icons.js?v=20261201e";
-import {esc,toast,modal} from "../app/ui.js?v=20261201e";
-import {fmtById} from "../app/formats.js?v=20261201e";
-import {STAGES} from "../studio/pipeline.js?v=20261201e";
-import {schedBody,schedClick,schedChange} from "./schedUi.js?v=20261201e";
-import {fmtMadrid,scheduleDates,parseList} from "../studio/schedule.js?v=20261201e";
+import {db} from "../app/db.js?v=20261201f";
+import {store} from "../app/store.js?v=20261201f";
+import {lightbox} from "../app/lightbox.js?v=20261201f";
+import {I} from "../app/icons.js?v=20261201f";
+import {esc,toast,modal} from "../app/ui.js?v=20261201f";
+import {fmtById} from "../app/formats.js?v=20261201f";
+import {STAGES} from "../studio/pipeline.js?v=20261201f";
+import {schedBody,schedClick,schedChange} from "./schedUi.js?v=20261201f";
+import {fmtMadrid,scheduleDates,parseList} from "../studio/schedule.js?v=20261201f";
+import {loadHistory,ago,daysSince,REPEAT_DAYS} from "../studio/history.js?v=20261201f";
 const STG={pending:0,downloading:.15,removing_bg:.4,analyzing:.6,background:.7,composing:.82,saving:.95,scheduled:1,error:1,cancelled:1},STN={downloading:"descargando fotos",removing_bg:"quitando fondos",analyzing:"analizando colores",background:"generando fondo",composing:"componiendo",saving:"guardando"};
 let drainBusy=false;
 const IGD={mode:"prueba",loc:true,alt:"",collab:""};
@@ -17,8 +18,18 @@ const q=(t,s)=>db.list(t,s);
 export function mountAutomations(root){
   root.innerHTML=`<div class="auto"><h1 class="auto__h">Automatizaciones</h1>
 <div class="atool"><div><h2>Programación por lotes</h2><p class="hint">Pega una lista de productos y se generan y programan solas las publicaciones, aunque cierres el navegador.</p></div><a class="btn btn--accent" href="#/automatizaciones/nueva">Nueva lista</a></div>
-<div id="list" class="clist"><p class="hint">Cargando…</p></div></div>`;
-  let alive=true;
+<div id="list" class="clist"><p class="hint">Cargando…</p></div>
+<section class="hist"><div class="hist__h"><div><h2>Productos subidos <span id="hcount" class="hint"></span></h2><p class="hint">Se conservan aunque borres las automatizaciones. Al crear una lista se avisa de los repetidos subidos hace ${REPEAT_DAYS} días o menos.</p></div><input class="input" id="hq" type="search" placeholder="Buscar producto…" aria-label="Buscar producto"></div><div id="hlist" class="hlist"><p class="hint">Cargando…</p></div></section></div>`;
+  let alive=true,HH=[];
+  const dfmt=at=>new Date(at).toLocaleDateString("es-ES",{timeZone:"Europe/Madrid",day:"numeric",month:"short",year:"numeric"});
+  const paintH=()=>{
+    const k=(root.querySelector("#hq").value||"").trim().toLowerCase(),l=k?HH.filter(e=>e.name.toLowerCase().includes(k)):HH;
+    root.querySelector("#hcount").textContent=HH.length?`(${HH.length})`:"";
+    root.querySelector("#hlist").innerHTML=l.length?l.map(e=>{const a=e.handle?`a class="hrow" href="https://snackgame.es/products/${esc(e.handle)}" target="_blank" rel="noopener"`:`div class="hrow"`,tag=e.handle?"a":"div";
+      return `<${a}><span class="hrow__i">${e.thumb?`<img src="${esc(e.thumb)}" alt="" loading="lazy">`:""}</span><span class="hrow__n"><b>${esc(e.name)}</b><small>${dfmt(e.at)}${e.n>1?` · ${e.n} publicaciones`:""}</small></span><em class="hrow__a${daysSince(e.at)<=REPEAT_DAYS?" is-recent":""}">${ago(e.at)}</em></${tag}>`}).join(""):`<p class="hint">${HH.length?"Sin resultados.":"Aún no se ha subido ningún producto."}</p>`;
+  };
+  const loadH=async()=>{try{HH=await loadHistory();if(alive)paintH()}catch(e){if(alive)root.querySelector("#hlist").innerHTML=`<p class="hint">${esc(e.message)}</p>`}};
+  root.addEventListener("input",e=>{if(e.target.id==="hq")paintH()});
   const load=async()=>{
     try{
       const [cs,its]=await Promise.all([q("campaigns","select=*&order=created_at.desc"),q("campaign_items","select=campaign_id,status,scheduled_at")]);
@@ -28,13 +39,13 @@ export function mountAutomations(root){
     }catch(e){if(alive)root.querySelector("#list").innerHTML=`<p class="hint">${esc(e.message)}</p>`}
   };
   root.addEventListener("click",e=>{const b=e.target.closest("[data-delc]");if(!b)return;const id=b.dataset.delc,n=b.closest(".ccardw").querySelector("b").textContent;
-    modal("Eliminar lista",`<p>Se elimina «${esc(n)}» con todos sus productos y las publicaciones creadas desde ella. No se puede deshacer.</p>`,{ok:"Eliminar",onOk:async()=>{
+    modal("Eliminar lista",`<p>Se elimina «${esc(n)}» con todos sus productos y las publicaciones creadas desde ella. Los productos ya subidos se conservan en «Productos subidos». No se puede deshacer.</p>`,{ok:"Eliminar",onOk:async()=>{
       const its=await q("campaign_items",`select=id&campaign_id=eq.${id}`);
-      if(its.length)await fetch(`${db.REST}posts?item_id=in.(${its.map(i=>i.id).join(",")})`,{method:"DELETE",headers:db.H});
+      if(its.length)await fetch(`${db.REST}posts?item_id=in.(${its.map(i=>i.id).join(",")})&status=neq.published`,{method:"DELETE",headers:db.H});
       await fetch(`${db.REST}campaign_items?campaign_id=eq.${id}`,{method:"DELETE",headers:db.H});
-      await fetch(`${db.REST}campaigns?id=eq.${id}`,{method:"DELETE",headers:db.H});await load();toast("Lista eliminada")}})});
-  load();const t=setInterval(load,5000);
-  return ()=>{alive=false;clearInterval(t)};
+      await fetch(`${db.REST}campaigns?id=eq.${id}`,{method:"DELETE",headers:db.H});await load();await loadH();toast("Lista eliminada")}})});
+  load();loadH();const t=setInterval(load,5000),th=setInterval(loadH,30000);
+  return ()=>{alive=false;clearInterval(t);clearInterval(th)};
 }
 export function mountCampaign(root,id){
   let alive=true,C=null,items=[],posts=[];
@@ -142,19 +153,19 @@ ${banner}${errs}
     const b=e.target.closest("button");if(!b)return;
     try{
       if(b.dataset.mv){const [k,d]=b.dataset.mv.split(":").map(Number);await move(k,k+d);return}
-      if(b.dataset.del){const it=items.find(x=>x.id===b.dataset.del),np=posts.filter(p=>p.item_id===b.dataset.del).length;
+      if(b.dataset.del){const it=items.find(x=>x.id===b.dataset.del),np=posts.filter(p=>p.item_id===b.dataset.del&&p.status!=="published").length;
         modal("Eliminar producto",`<p>Se quita «${esc(it?it.name:"")}» de la lista${np?` y se borran sus ${np} publicación${np>1?"es":""} programada${np>1?"s":""}`:""}. No se puede deshacer.</p>`,{ok:"Eliminar",onOk:async()=>{
-          if(np)await fetch(`${db.REST}posts?item_id=eq.${b.dataset.del}`,{method:"DELETE",headers:db.H});
+          if(np)await fetch(`${db.REST}posts?item_id=eq.${b.dataset.del}&status=neq.published`,{method:"DELETE",headers:db.H});
           await fetch(`${db.REST}campaign_items?id=eq.${b.dataset.del}`,{method:"DELETE",headers:db.H});items=items.filter(x=>x.id!==b.dataset.del);await reflow(items);await load();toast("Producto eliminado")}});return}
       if(b.dataset.r){await db.update("campaign_items",b.dataset.r,{status:"pending",attempts:0,error:null,locked_by:null});await setC({status:"running"});toast("Reintento en cola")}
       else if(b.dataset.a==="start"){await setC({status:"running",started_at:new Date().toISOString()});toast("Iniciada")}
       else if(b.dataset.a==="now"){if(drainBusy)return;drainBusy=true;paint();toast("Procesando en este navegador: mantén esta pestaña abierta…");
-        try{await import("../studio/worker.js?v=20261201e");const log=await window.__drain("web-"+Date.now(),40*60e3);const bad=log.filter(x=>x[1]!=="ok").length;toast(`Terminado: ${log.length-bad} correctas${bad?`, ${bad} con error`:""}`)}catch(er){toast(er.message||String(er),{kind:"err"})}finally{drainBusy=false;await load()}}
+        try{await import("../studio/worker.js?v=20261201f");const log=await window.__drain("web-"+Date.now(),40*60e3);const bad=log.filter(x=>x[1]!=="ok").length;toast(`Terminado: ${log.length-bad} correctas${bad?`, ${bad} con error`:""}`)}catch(er){toast(er.message||String(er),{kind:"err"})}finally{drainBusy=false;await load()}}
       else if(b.dataset.a==="pause")await setC({status:"paused"});
       else if(b.dataset.a==="resume")await setC({status:"running"});
       else if(b.dataset.a==="retry"){await fetch(`${db.REST}campaign_items?campaign_id=eq.${id}&status=eq.error`,{method:"PATCH",headers:db.H,body:JSON.stringify({status:"pending",attempts:0,error:null,locked_by:null})});await setC({status:"running"});toast("Errores en cola")}
       else if(b.dataset.a==="cancel"){modal("Cancelar lista","<p>Se detiene el procesamiento. Las publicaciones ya creadas y la lista original se conservan.</p>",{ok:"Cancelar lista",onOk:async()=>{await fetch(`${db.REST}campaign_items?campaign_id=eq.${id}&status=eq.pending`,{method:"PATCH",headers:db.H,body:JSON.stringify({status:"cancelled"})});await setC({status:"cancelled"})}})}
-      else if(b.dataset.a==="regen"){modal("Regenerar imágenes","<p>Se vuelven a generar todas las imágenes de la lista con el diseño actual. Las fechas se mantienen y las publicaciones anteriores se sustituyen.</p>",{ok:"Regenerar",onOk:async()=>{await fetch(`${db.REST}campaign_items?campaign_id=eq.${id}&status=in.(scheduled,error)`,{method:"PATCH",headers:db.H,body:JSON.stringify({status:"pending",attempts:0,error:null,locked_by:null,photos:null})});await setC({status:"running"});toast("En cola")}})}
+      else if(b.dataset.a==="regen"){modal("Regenerar imágenes","<p>Se vuelven a generar todas las imágenes de la lista con el diseño actual. Las fechas se mantienen y las publicaciones anteriores se sustituyen.</p>",{ok:"Regenerar",onOk:async()=>{const skip=items.filter(i=>isPub(psOf(i))).map(i=>i.id);await fetch(`${db.REST}campaign_items?campaign_id=eq.${id}&status=in.(scheduled,error)${skip.length?`&id=not.in.(${skip.join(",")})`:""}`,{method:"PATCH",headers:db.H,body:JSON.stringify({status:"pending",attempts:0,error:null,locked_by:null,photos:null})});await setC({status:"running"});toast("En cola")}})}
       else if(b.dataset.a==="ics")ics();
       else if(b.dataset.a==="pubnow")pubNow();
       else if(b.dataset.a==="edit")editCamp();

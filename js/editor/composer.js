@@ -1,10 +1,10 @@
-import {ActiveSelection} from "../../vendor/fabric.min.mjs?v=20261201e";
-import {ZONES,MARGINS,loadPresets,savePresets,uid,zonesFor} from "./zones.js?v=20261201e";
-import {saveSnap} from "./snap.js?v=20261201e";
-import {keepAcc,setKeepAcc} from "./accordion.js?v=20261201e";
-import {I} from "../app/icons.js?v=20261201e";
-import {lumOf} from "../img/color.js?v=20261201e";
-import {esc,modal,toast} from "../app/ui.js?v=20261201e";
+import {ActiveSelection} from "../../vendor/fabric.min.mjs?v=20261201f";
+import {ZONES,MARGINS,loadPresets,savePresets,uid,zonesFor} from "./zones.js?v=20261201f";
+import {saveSnap} from "./snap.js?v=20261201f";
+import {keepAcc,setKeepAcc} from "./accordion.js?v=20261201f";
+import {I} from "../app/icons.js?v=20261201f";
+import {lumOf} from "../img/color.js?v=20261201f";
+import {esc,modal,toast} from "../app/ui.js?v=20261201f";
 const VK="sg.view",DV={rulers:1,guides:1,margins:0,zones:0,meas:"drag",glock:0,mlock:1};
 const lv=()=>{try{return {...DV,...JSON.parse(localStorage.getItem(VK)||"{}")}}catch{return {...DV}}};
 const S=d=>`<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;

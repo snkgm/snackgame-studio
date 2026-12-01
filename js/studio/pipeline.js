@@ -1,9 +1,9 @@
-import {db} from "../app/db.js?v=20261201e";
-import {store} from "../app/store.js?v=20261201e";
-import {fmtById} from "../app/formats.js?v=20261201e";
-import {composeMulti} from "./compose.js?v=20261201e";
-import {fetchProduct,validateGallery,usable,Fatal} from "./gallery.js?v=20261201e";
-import {cutoutFor,mattingInfo} from "../img/matting.js?v=20261201e";
+import {db} from "../app/db.js?v=20261201f";
+import {store} from "../app/store.js?v=20261201f";
+import {fmtById} from "../app/formats.js?v=20261201f";
+import {composeMulti} from "./compose.js?v=20261201f";
+import {fetchProduct,validateGallery,usable,Fatal} from "./gallery.js?v=20261201f";
+import {cutoutFor,mattingInfo} from "../img/matting.js?v=20261201f";
 const ext=b=>(b.type.split("/")[1]||"jpg").replace("jpeg","jpg");
 export const STAGES={pending:"Pendiente",downloading:"Descargando fotografías",removing_bg:"Eliminando fondo",analyzing:"Analizando colores",background:"Generando fondo",composing:"Componiendo imágenes",saving:"Guardando",scheduled:"Programada",error:"Error",cancelled:"Cancelada"};
 function limitWarnings(tpl,prod){
@@ -55,7 +55,7 @@ export async function runItem(item,camp,report=()=>{}){
     thumbs[fmt]=await db.upload(`thumbs/c-${item.id}-${fmt}.jpg`,r.thumb);tpls[fmt]=tid;
     out.push({fmt,r});
   }
-  await fetch(`${db.REST}posts?item_id=eq.${item.id}`,{method:"DELETE",headers:db.H});
+  await fetch(`${db.REST}posts?item_id=eq.${item.id}&status=neq.published`,{method:"DELETE",headers:db.H});
   const ids=[];
   for(const {fmt,r} of out){
     const f=fmtById(fmt);

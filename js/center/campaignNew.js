@@ -1,16 +1,17 @@
-import {store} from "../app/store.js?v=20261201e";
-import {db} from "../app/db.js?v=20261201e";
-import {FORMATS,fmtById} from "../app/formats.js?v=20261201e";
-import {lightbox} from "../app/lightbox.js?v=20261201e";
-import {I} from "../app/icons.js?v=20261201e";
-import {esc,toast} from "../app/ui.js?v=20261201e";
-import {schedBody,schedClick} from "./schedUi.js?v=20261201e";
-import {scheduleDates,fmtMadrid,parseList} from "../studio/schedule.js?v=20261201e";
-import {fetchProduct,validateGallery,usable,handleOf} from "../studio/gallery.js?v=20261201e";
+import {store} from "../app/store.js?v=20261201f";
+import {db} from "../app/db.js?v=20261201f";
+import {FORMATS,fmtById} from "../app/formats.js?v=20261201f";
+import {lightbox} from "../app/lightbox.js?v=20261201f";
+import {I} from "../app/icons.js?v=20261201f";
+import {esc,toast,modal} from "../app/ui.js?v=20261201f";
+import {schedBody,schedClick} from "./schedUi.js?v=20261201f";
+import {scheduleDates,fmtMadrid,parseList} from "../studio/schedule.js?v=20261201f";
+import {fetchProduct,validateGallery,usable,handleOf} from "../studio/gallery.js?v=20261201f";
+import {loadHistory,loadScheduled,repeatNote,REPEAT_DAYS} from "../studio/history.js?v=20261201f";
 const LIM={name:40,sub:60},DAYS=["L","M","X","J","V","S","D"],pad=n=>String(n).padStart(2,"0");
 const thumb=(src,w=140)=>{try{const u=new URL(src);u.searchParams.set("width",w);return u.toString()}catch{return src}};
 export function mountCampaignNew(root,addTo){
-  let A=null;
+  let A=null,H=[],SC=[];
   const d=new Date();d.setDate(d.getDate()+1);
   const S={typeId:(store.types.find(t=>t.name==="Diario")||{}).id||"",catId:(store.cats.find(c=>c.name==="Funkos")||{}).id||"",fmts:new Set(["post-3x4"]),n:2,tpls:{},sched:{mode:"weekdays",days:[0,2,4],every:1,time:"18:00",start:`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`},text:"",rows:[],name:""};
   root.innerHTML=`<div class="auto"><a class="btn btn--sm auto__back" href="#/automatizaciones${addTo?"/"+addTo:""}">${I["arrow-left"]}<span>${addTo?"Volver a la lista":"Automatizaciones"}</span></a><h1 class="auto__h">${addTo?"Añadir productos":"Programación por lotes"}</h1><div id="blocks" class="auto__blocks"></div></div>`;
@@ -30,7 +31,7 @@ export function mountCampaignNew(root,addTo){
     return `<article class="pc${r.err?" is-err":""}" data-card="${r.id}"><div class="pc__l"><div class="pc__t"><b class="pc__id">#${i+1}</b><div class="cnt pc__n"><input class="input" data-n="${r.id}" value="${esc(r.name)}" placeholder="Nombre del producto" aria-label="Nombre"><small class="${r.name.length>LIM.name?"over":""}">${r.name.length}/${LIM.name}</small></div><button type="button" class="btn btn--sm" data-del="${r.id}" title="Eliminar producto" aria-label="Eliminar">✕</button></div>
 <div class="pc__u"><input class="input" data-u="${r.id}" value="${esc(r.url)}" placeholder="https://snackgame.es/products/…" aria-label="URL" spellcheck="false"><button type="button" class="btn btn--sm" data-an="${r.id}">${r.gallery?"Reanalizar":"Analizar"}</button></div>
 <div class="cnt"><input class="input" data-s="${r.id}" value="${esc(r.subtitle)}" placeholder="Subtítulo (opcional)" aria-label="Subtítulo"><small class="${r.subtitle.length>LIM.sub?"over":""}">${r.subtitle.length}/${LIM.sub}</small></div>
-<div class="pc__s">${stOf(r)}${r.warn?`<span class="st st--warn">⚠ ${esc(r.warn)}</span>`:""}</div></div>
+<div class="pc__s">${stOf(r)}${r.warn?`<span class="st st--warn">⚠ ${esc(r.warn)}</span>`:""}${(r.url||r.name)?repeatNote(H,SC,r,S.rows).map(t=>`<span class="st st--warn">⚠ ${esc(t)}</span>`).join(""):""}</div></div>
 <div class="pc__r">${cnt}<div class="pc__g">${g||`<span class="hint">${r.loading?"":"Las fotografías aparecerán aquí al analizar el enlace."}</span>`}</div></div></article>`;
   }
   const rowById=id=>S.rows.find(r=>r.id===id),idxOf=id=>S.rows.findIndex(r=>r.id===id);
@@ -143,8 +144,12 @@ ${A?`<section class="blk blk--sum"><h2>Resumen</h2><div class="sums"><div><b>${v
     await Promise.all([work(),work(),work()]);
     if(msg)msg.textContent=`Análisis terminado: ${rows.filter(r=>r.gallery&&!r.err).length} válidos, ${rows.filter(r=>r.err).length} con errores`;
   }
-  async function submit(start){
+  const askRepeat=(VR,ok,go)=>{
+    const rep=VR.map(r=>({r,n:repeatNote(H,SC,r,VR)})).filter(x=>x.n.length);if(!rep.length)return false;
+    modal("Productos repetidos",`<p>${rep.length} producto${rep.length>1?"s":""} ya ${rep.length>1?"están":"está"} subido${rep.length>1?"s":""} o programado${rep.length>1?"s":""}. Los subidos hace más de ${REPEAT_DAYS} días no avisan.</p><ul class="rep">${rep.map(x=>`<li><b>${esc(x.r.name||"Sin nombre")}</b> · ${x.n.map(esc).join(" · ")}</li>`).join("")}</ul>`,{ok,onOk:()=>{go()}});return true};
+  async function submit(start,force){
     const VR=valid();if(!VR.length)return;
+    if(!force&&askRepeat(VR,start?"Iniciar igualmente":"Guardar igualmente",()=>submit(start,true)))return;
     const ds=dates(),btn=B.querySelector(start?"#go":"#save");btn.disabled=true;
     try{
       const fm=[...S.fmts],tpls={};fm.forEach(f=>{const t=tplFor(f);if(t)tpls[f]=t});
@@ -155,8 +160,9 @@ ${A?`<section class="blk blk--sum"><h2>Resumen</h2><div class="sums"><div><b>${v
       location.hash=`#/automatizaciones/${camp.id}`;
     }catch(e){toast(e.message,{kind:"err"});btn.disabled=false}
   }
-  async function submitAdd(){
-    const VR=valid();if(!VR.length)return;const btn=B.querySelector("#addgo"),ds=dates();btn.disabled=true;
+  async function submitAdd(force){
+    const VR=valid();if(!VR.length)return;
+    if(!force&&askRepeat(VR,"Añadir igualmente",()=>submitAdd(true)))return;const btn=B.querySelector("#addgo"),ds=dates();btn.disabled=true;
     try{
       await db.bulk("campaign_items",VR.map((r,i)=>({campaign_id:A.id,pos:S.skip+i+1,name:r.name||"Sin nombre",url:r.url,subtitle:r.subtitle,scheduled_at:ds[i]||null,photos:r.sel.length?r.sel.map(j=>{const p=r.gallery[j];return {src:p.src,w:p.w,h:p.h,id:p.id}}):null})));
       await db.update("campaigns",A.id,{status:A.status==="draft"?"draft":"running"});
@@ -168,6 +174,7 @@ ${A?`<section class="blk blk--sum"><h2>Resumen</h2><div class="sums"><div><b>${v
     if(!c){B.innerHTML='<p class="hint">Lista no encontrada.</p>';return}
     A=c;S.skip=its.length;S.n=c.images_per_post||1;S.fmts=new Set(c.formats||["post-3x4"]);S.sched={...S.sched,...(c.schedule||{})};S.typeId=c.type_id||"";S.catId=c.category_id||"";S.tpls=c.templates||{};S.rows=[];render()
   }catch(e){B.innerHTML=`<p class="hint">${esc(e.message)}</p>`}})();
+  Promise.all([loadHistory(),loadScheduled()]).then(([h,sc])=>{H=h;SC=sc;if(S.rows.length)renderCards()}).catch(()=>{});
   let init=false;
   const ensure=()=>{if(addTo||init||!store.types.length)return;init=true;S.typeId=S.typeId||(store.types.find(t=>t.name==="Diario")||store.types[0]).id;S.catId=S.catId||(store.cats.find(c=>c.name==="Funkos")||store.cats[0]||{}).id||"";render()};
   const off=store.on(ensure);if(!store.loaded)store.load();else ensure();
