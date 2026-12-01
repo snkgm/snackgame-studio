@@ -1,18 +1,21 @@
-import {openBatch} from "./batch.js?v=20261201f";
-import {store} from "../app/store.js?v=20261201f";
-import {I} from "../app/icons.js?v=20261201f";
-import {esc,STATUS,STATUS_KEYS,toast,openMenu,modal,thumbHtml} from "../app/ui.js?v=20261201f";
-import {MONTHS,DOW,monthGrid,weekDays,same,ymd,time,longDate,toInput,fromInput,moveToDay,addDays,startOfWeek} from "../app/dates.js?v=20261201f";
-import {openWizard} from "./wizard.js?v=20261201f";
+import {openBatch} from "./batch.js?v=20261201g";
+import {store} from "../app/store.js?v=20261201g";
+import {I} from "../app/icons.js?v=20261201g";
+import {esc,STATUS,STATUS_KEYS,toast,openMenu,modal,thumbHtml} from "../app/ui.js?v=20261201g";
+import {MONTHS,DOW,monthGrid,weekDays,same,ymd,time,longDate,toInput,fromInput,moveToDay,addDays,startOfWeek} from "../app/dates.js?v=20261201g";
+import {openWizard} from "./wizard.js?v=20261201g";
+import {db} from "../app/db.js?v=20261201g";
 const LS="sg.center";
+const arch=p=>!!p.assets?.meta?.archived;
 const load=()=>{try{return JSON.parse(localStorage.getItem(LS))||{}}catch{return{}}};
 const save=s=>{try{localStorage.setItem(LS,JSON.stringify(s))}catch{}};
 export function mountCenter(root){
   const saved=load();
-  const S={view:saved.view||"month",cur:new Date(),f:{status:"",type:"",cat:"",q:""},...{}};
+  const S={view:saved.view||"month",cur:new Date(),f:{status:"",type:"",cat:"",q:""},arch:false};
   S.cur.setHours(12,0,0,0);
   const visible=()=>store.posts.filter(p=>{
     const f=S.f;
+    if(arch(p)!==S.arch)return false;
     if(f.status&&p.status!==f.status)return false;
     if(f.type&&p.type_id!==f.type)return false;
     if(f.cat&&p.category_id!==f.cat)return false;
@@ -20,7 +23,7 @@ export function mountCenter(root){
     return true;
   });
   const byDay=list=>{const m={};list.filter(p=>p.scheduled_at).forEach(p=>(m[ymd(new Date(p.scheduled_at))]??=[]).push(p));Object.values(m).forEach(a=>a.sort((x,y)=>x.scheduled_at.localeCompare(y.scheduled_at)));return m};
-  const count=s=>store.posts.filter(p=>p.status===s).length;
+  const count=s=>store.posts.filter(p=>p.status===s&&!arch(p)).length;
   const title=()=>{
     if(S.view==="week"){const d=weekDays(S.cur);const a=d[0],b=d[6];return `${a.getDate()}${a.getMonth()!==b.getMonth()?" "+MONTHS[a.getMonth()].slice(0,3):""} – ${b.getDate()} ${MONTHS[b.getMonth()].slice(0,3)} ${b.getFullYear()}`}
     return `${MONTHS[S.cur.getMonth()]} ${S.cur.getFullYear()}`;
@@ -45,17 +48,18 @@ export function mountCenter(root){
   function render(){
     if(!store.loaded){root.innerHTML=store.error?`<div class="empty">No se pudo conectar con Supabase: ${esc(store.error)}<br><br><button class="btn" id="retry">Reintentar</button></div>`:`<div class="empty">Cargando…</div>`;root.querySelector("#retry")?.addEventListener("click",()=>{store.error=null;render();store.load()});return}
     const list=visible(),undated=list.filter(p=>!p.scheduled_at);
-    const errs=count("error");
+    const errs=count("error"),nArch=store.posts.filter(arch).length,toArch=store.posts.filter(p=>p.status==="published"&&!arch(p));
     root.innerHTML=`<div class="center">
 <div class="ctools">
- <div class="ctools__nav">${(d=>`<button class="btn btn--icon" data-nav="-1" aria-label="Anterior"${d}>${I["chevron-left"]}</button><button class="btn" data-nav="0"${d}>Hoy</button><button class="btn btn--icon" data-nav="1" aria-label="Siguiente"${d}>${I["chevron-right"]}</button>`)(S.view==="list"?" disabled":"")}<h1 class="ctools__title">${S.view==="list"?"Todas las publicaciones":title()}</h1></div>
+ <div class="ctools__nav">${(d=>`<button class="btn btn--icon" data-nav="-1" aria-label="Anterior"${d}>${I["chevron-left"]}</button><button class="btn" data-nav="0"${d}>Hoy</button><button class="btn btn--icon" data-nav="1" aria-label="Siguiente"${d}>${I["chevron-right"]}</button>`)(S.view==="list"?" disabled":"")}<h1 class="ctools__title">${S.view==="list"?(S.arch?"Publicaciones archivadas":"Todas las publicaciones"):title()}</h1></div>
  <div class="seg" role="tablist">${[["month","Mes","calendar"],["week","Semana","calendar-days"],["list","Lista","list"]].map(([v,l])=>`<button data-view="${v}" class="${S.view===v?"is-on":""}">${l}</button>`).join("")}</div>
  <span class="grow"></span>
+ ${!S.arch&&toArch.length?`<button class="btn" data-arch-all title="Ocultar del calendario las ya publicadas">${I.archive}Archivar publicadas (${toArch.length})</button>`:""}
  <button class="btn" data-batch>${I["calendar-clock"]}Programar en lote</button>
  <button class="btn btn--accent" data-new>${I.plus}Nueva publicación</button>
 </div>
 <div class="cbar">
- <div class="sum">${[["scheduled","Programadas"],["draft","Borradores"],["review","Pendientes"],["published","Publicadas"]].map(([s,l])=>`<button class="sum__i${S.f.status===s?" is-on":""}" data-sum="${s}"><span class="dot" data-s="${s}"></span><b>${count(s)}</b>${l}</button>`).join("")}${errs?`<button class="sum__i sum__i--err${S.f.status==="error"?" is-on":""}" data-sum="error"><span class="dot" data-s="error"></span><b>${errs}</b>Con error</button>`:""}</div>
+ <div class="sum">${[["scheduled","Programadas"],["draft","Borradores"],["review","Pendientes"],["published","Publicadas"]].map(([s,l])=>`<button class="sum__i${S.f.status===s?" is-on":""}" data-sum="${s}"><span class="dot" data-s="${s}"></span><b>${count(s)}</b>${l}</button>`).join("")}${errs?`<button class="sum__i sum__i--err${S.f.status==="error"?" is-on":""}" data-sum="error"><span class="dot" data-s="error"></span><b>${errs}</b>Con error</button>`:""}${nArch||S.arch?`<button class="sum__i${S.arch?" is-on":""}" data-arch-view title="Ver las publicaciones archivadas">${I.archive}<b>${nArch}</b>Archivadas</button>`:""}</div>
  <span class="grow"></span>
  <div class="filters">
   <div class="search">${I.search}<input class="input" id="f-q" placeholder="Buscar" value="${esc(S.f.q)}"></div>
@@ -72,8 +76,21 @@ export function mountCenter(root){
   function actions(p,at){
     const items=[{label:"Editar",icon:"pencil",run:()=>location.hash=`#/editor/${p.id}`},{label:"Duplicar",icon:"copy",run:async()=>{try{await store.duplicate(p.id);toast("Publicación duplicada")}catch(e){toast(e.message,{kind:"err"})}}},{label:"Fecha y hora…",icon:"calendar-clock",run:()=>schedule(p)},"-"];
     STATUS_KEYS.filter(s=>s!==p.status).forEach(s=>items.push({label:"Marcar como "+STATUS[s].label.toLowerCase(),dot:s,run:()=>setStatus(p,s)}));
-    items.push("-",{label:"Eliminar",icon:"trash-2",danger:true,run:()=>store.remove(p.id)});
+    if(p.status==="published")items.splice(4,0,{label:arch(p)?"Desarchivar":"Archivar",icon:"archive",run:()=>setArch([p],!arch(p))},"-");
+    items.push("-",{label:"Eliminar",icon:"trash-2",danger:true,run:()=>p.status==="published"?modal("Eliminar publicación ya subida","<p>Se quitará del calendario y también de «Productos subidos», y dejarán de salir los avisos de repetición. Para solo ocultarla, usa Archivar.</p>",{ok:"Eliminar",onOk:()=>store.remove(p.id)}):store.remove(p.id)});
     openMenu(at.anchor,items,at.xy);
+  }
+  async function setArch(ps,on){
+    try{
+      for(let i=0;i<ps.length;i+=6)await Promise.all(ps.slice(i,i+6).map(async p=>{
+        const a=p.assets||{},m={...(a.meta||{})};
+        if(on){m.archived=true;if(!m.published_at)m.published_at=p.updated_at}else delete m.archived;
+        const r=await db.update("posts",p.id,{assets:{...a,meta:m}});
+        p.assets=r?.assets||{...a,meta:m};
+      }));
+      toast(on?`${ps.length} archivada${ps.length>1?"s":""}`:"Desarchivada");
+    }catch(e){toast(e.message,{kind:"err"})}
+    store.emit();
   }
   async function setStatus(p,s){
     if(s==="scheduled"&&!p.scheduled_at)return schedule(p,"scheduled");
@@ -100,6 +117,8 @@ export function mountCenter(root){
     const nav=t.closest("[data-nav]");if(nav){const n=+nav.dataset.nav;if(!n)S.cur=new Date(),S.cur.setHours(12);else if(S.view==="month")S.cur=new Date(S.cur.getFullYear(),S.cur.getMonth()+n,1,12);else S.cur=addDays(S.cur,7*n);render();return}
     const v=t.closest("[data-view]");if(v){S.view=v.dataset.view;save({view:S.view});render();return}
     const sm=t.closest("[data-sum]");if(sm){S.f.status=S.f.status===sm.dataset.sum?"":sm.dataset.sum;render();return}
+    if(t.closest("[data-arch-view]")){S.arch=!S.arch;S.f.status="";render();return}
+    if(t.closest("[data-arch-all]")){const ps=store.posts.filter(p=>p.status==="published"&&!arch(p));modal("Archivar publicadas",`<p>Se ocultarán ${ps.length} publicaciones ya subidas del calendario. Siguen en «Productos subidos» y los avisos de repetición se mantienen. Las verás en «Archivadas».</p>`,{ok:"Archivar",onOk:()=>setArch(ps,true)});return}
     if(t.closest("[data-batch]")){location.hash="#/automatizaciones/nueva";return}
     if(t.closest("[data-new]")){create();return}
     if(t.closest("[data-clear]")){S.f={status:"",type:"",cat:"",q:""};render();return}
