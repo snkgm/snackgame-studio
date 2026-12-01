@@ -1,8 +1,8 @@
-import {withHeadless} from "./headless.js?v=20261201c";
-import {buildSkeleton} from "./skeleton.js?v=20261201c";
-import {fmtById} from "../app/formats.js?v=20261201c";
-import {cutoutFor} from "../img/matting.js?v=20261201c";
-import {extractPalette} from "../img/color.js?v=20261201c";
+import {withHeadless} from "./headless.js?v=20261201d";
+import {buildSkeleton} from "./skeleton.js?v=20261201d";
+import {fmtById} from "../app/formats.js?v=20261201d";
+import {cutoutFor} from "../img/matting.js?v=20261201d";
+import {extractPalette} from "../img/color.js?v=20261201d";
 const loadImg=u=>new Promise((res,rej)=>{const i=new Image();i.crossOrigin="anonymous";i.onload=()=>res(i);i.onerror=()=>rej(new Error("No se pudo cargar la imagen del producto"));i.src=u});
 export async function composePost({tplData,fmtId,product,names,blob,onProgress,cutUrl,bgOverride}){
   const fmt=fmtById(fmtId);
@@ -36,7 +36,8 @@ export async function composeMulti({tplData,fmtId,product,names,cutUrls:allCuts,
   let base=tplData||await buildSkeleton(fmtId,names);
   const c0=base.slides&&base.slides.length?base.slides[0]:base.c;
   const per=Math.max(1,...((c0&&c0.objects)||[]).filter(o=>o.role==="product").map(o=>o.slot||1));
-  const cutUrls=grp(allCuts,per),origs=allOrigs&&grp(allOrigs,per),multi=cutUrls.length>1;
+  const ord=base.cfg&&base.cfg.photoOrder,sw=g=>ord&&g.length>1&&ord.length===g.length?ord.map(i=>g[i-1]).filter(Boolean):g;
+  const cutUrls=grp(allCuts,per).map(sw),origs=allOrigs&&grp(allOrigs,per).map(sw),multi=cutUrls.length>1;
   const ts=multi&&base.slides&&base.slides.length>1?base.slides:null;
   base={...base,c:multi?undefined:c0,slides:multi?(ts?ts.slice(0,cutUrls.length):[c0]):undefined};
   if(multi)fmt.slides=true;
