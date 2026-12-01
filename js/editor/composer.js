@@ -1,9 +1,10 @@
-import {ActiveSelection} from "../../vendor/fabric.min.mjs?v=20261130g";
-import {ZONES,MARGINS,loadPresets,savePresets,uid,zonesFor} from "./zones.js?v=20261130g";
-import {saveSnap} from "./snap.js?v=20261130g";
-import {keepAcc,setKeepAcc} from "./accordion.js?v=20261130g";
-import {I} from "../app/icons.js?v=20261130g";
-import {esc,modal,toast} from "../app/ui.js?v=20261130g";
+import {ActiveSelection} from "../../vendor/fabric.min.mjs?v=20261201a";
+import {ZONES,MARGINS,loadPresets,savePresets,uid,zonesFor} from "./zones.js?v=20261201a";
+import {saveSnap} from "./snap.js?v=20261201a";
+import {keepAcc,setKeepAcc} from "./accordion.js?v=20261201a";
+import {I} from "../app/icons.js?v=20261201a";
+import {lumOf} from "../img/color.js?v=20261201a";
+import {esc,modal,toast} from "../app/ui.js?v=20261201a";
 const VK="sg.view",DV={rulers:1,guides:1,margins:0,zones:0,meas:"drag",glock:0,mlock:1};
 const lv=()=>{try{return {...DV,...JSON.parse(localStorage.getItem(VK)||"{}")}}catch{return {...DV}}};
 const S=d=>`<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
@@ -117,9 +118,9 @@ export function mountComposer(root,ed){
     const dh=(sel.L-ml)-(W-mr-sel.R),dv=(sel.T-mt)-(H-mb-sel.B),oh=Math.abs(dh)<=1,ov=Math.abs(dv)<=1;
     el.innerHTML=`<span class="${oh?"ok":"no"}">${oh?"✓":"Δ"} Horizontal${oh?" centrado":" "+R(Math.abs(dh))+" px"}</span><span class="${ov?"ok":"no"}">${ov?"✓":"Δ"} Vertical${ov?" centrado":" "+R(Math.abs(dv))+" px"}</span>`;
   }
+  let lumC=null;
   function measure(){
-    const mode=V.meas;meEl.innerHTML="";if(mode==="off")return;
-    if(mode==="drag"&&!ed._dragging)return;
+    meEl.innerHTML="";if(V.meas==="off"||!ed._dragging){lumC=null;return}
     const objs=ed.canvas.getActiveObjects().filter(o=>o.visible!==false);if(!objs.length||ed.bgSel)return;
     const W=ed.W,H=ed.H,k=sc();let out="";
     const all=ed.canvas.getObjects().filter(o=>!["background","bgfx","floorshadow","overlay"].includes(o.role)&&o.visible!==false&&!objs.includes(o));
@@ -127,7 +128,9 @@ export function mountComposer(root,ed){
     const boxes=objs.map(bx);
     const sel={L:Math.min(...boxes.map(b=>b.L)),R:Math.max(...boxes.map(b=>b.R)),T:Math.min(...boxes.map(b=>b.T)),B:Math.max(...boxes.map(b=>b.B))};
     const cx=(sel.L+sel.R)/2,cy=(sel.T+sel.B)/2;
-    out+=`<rect x="${sel.L}" y="${sel.T}" width="${sel.R-sel.L}" height="${sel.B-sel.T}" fill="none" stroke="#ff3d9a" stroke-width="${1/k}"/>`;
+    if(lumC==null){let l=ed.bgLumAt({getCoords:()=>[{x:0,y:0},{x:W,y:H}]});if(l==null){try{l=lumOf(ed.colors()[0])}catch{l=.2}}lumC=l}
+    const dk=lumC<.35;meEl.style.setProperty("--ml",dk?"#e5e5ea":"#2c2c2e");meEl.style.setProperty("--mo",dk?"rgba(0,0,0,.7)":"rgba(255,255,255,.8)");meEl.style.setProperty("--d",String(4/k));
+    out+=`<rect class="ms" x="${sel.L}" y="${sel.T}" width="${sel.R-sel.L}" height="${sel.B-sel.T}" fill="none" stroke-width="${1/k}"/>`;
     // bordes del lienzo
     const eL=sel.L,eR=W-sel.R,eT=sel.T,eB=H-sel.B;
     out+=mkL(0,cy,sel.L,cy,R(eL),"e")+mkL(sel.R,cy,W,cy,R(eR),"e")+mkL(cx,0,cx,sel.T,R(eT),"e")+mkL(cx,sel.B,cx,H,R(eB),"e");
@@ -187,7 +190,7 @@ export function mountComposer(root,ed){
   const dd=(id,ic,lab,tip)=>`<button class="b2 b2--dd" id="${id}" title="${tip}" aria-label="${tip}" aria-haspopup="true" aria-pressed="false">${ic}<span>${lab}</span>${IC.chev}</button>`;
   bar.innerHTML=`<div class="b2g">${btn("b-rul",IC.ruler,"Mostrar/ocultar reglas")}${dd("b-gui",IC.guides,"Guías","Guías: mostrar, crear y editar")}${dd("b-mar",IC.margins,"Márgenes","Márgenes: mostrar, presets y valores")}${dd("b-zon",IC.zones,"Zonas","Zonas seguras por plataforma")}</div><i class="b2s"></i>
 <div class="b2g">${btn("b-snap",IC.magnet,"Ajuste magnético (mantén Alt para desactivarlo al arrastrar)")}${dd("b-tol","" ,"","Sensibilidad del imán")}${btn("b-smart",S('<circle cx="12" cy="12" r="3"/><path d="M12 3v4M12 17v4M3 12h4M17 12h4"/>'),"Guías inteligentes: alinear con bordes y centros de otros elementos")}</div><i class="b2s"></i>
-<div class="b2g">${btn("b-meas",IC.meas,"Medidas y distancias: ocultas / al mover / siempre")}${btn("b-glock",IC.lock,"Bloquear/desbloquear guías")}<button class="b2 b2--t" id="b-mlock" title="Bloquear márgenes: impide moverlos arrastrando sobre el lienzo" aria-pressed="false">${IC.lock}<span>Bloquear márgenes</span></button></div><i class="b2s"></i>
+<div class="b2g"><button class="b2 b2--t" id="b-meas" title="Medidas y distancias al mover: activadas / desactivadas" aria-pressed="false">${IC.meas}<span>Medidas</span></button>${btn("b-glock",IC.lock,"Bloquear/desbloquear guías")}<button class="b2 b2--t" id="b-mlock" title="Bloquear márgenes: impide moverlos arrastrando sobre el lienzo" aria-pressed="false">${IC.lock}<span>Bloquear márgenes</span></button></div><i class="b2s"></i>
 <div class="b2g" id="b-al">${[["al",IC.al,"Alinear a la izquierda"],["ac",IC.ac,"Centrar horizontalmente"],["ar",IC.ar,"Alinear a la derecha"],["at",IC.at,"Alinear arriba"],["am",IC.am,"Centrar verticalmente"],["ab",IC.ab,"Alinear abajo"],["dh",IC.dh,"Distribuir horizontalmente (3 o más)"],["dv",IC.dv,"Distribuir verticalmente (3 o más)"],["eq",IC.eq,"Igualar espacios entre elementos (3 o más)"]].map(([k,i,t])=>btn("al-"+k,i,t,` data-al="${k}"`)).join("")}</div>`;
   bar.querySelector("#b-tol").innerHTML=`${IC.tol}<span id="tol-l"></span>${IC.chev}`;
   const setOn=(id,on,t)=>{const b=bar.querySelector("#"+id);b.classList.toggle("is-on",!!on);b.setAttribute("aria-pressed",String(!!on));if(t)b.dataset.state=t};
@@ -195,7 +198,7 @@ export function mountComposer(root,ed){
     setOn("b-rul",V.rulers);setOn("b-gui",V.guides);setOn("b-mar",V.margins);setOn("b-zon",V.zones&&cfg().zone);
     setOn("b-snap",ed.snapCfg.on);setOn("b-smart",ed.snapCfg.smart!==false&&ed.snapCfg.on);setOn("b-meas",V.meas!=="off");setOn("b-glock",V.glock);setOn("b-mlock",V.mlock);bar.querySelector("#b-mlock").innerHTML=(V.mlock?IC.lock:IC.unlock)+"<span>Bloquear márgenes</span>";info();
     const tl=bar.querySelector("#tol-l"),n=TOLS.find(t=>t[1]===ed.snapCfg.tol);tl.textContent=n?n[0]:ed.snapCfg.tol+" px";
-    bar.querySelector("#b-meas").title="Medidas: "+({off:"ocultas",drag:"solo al mover",on:"siempre"}[V.meas])+" (clic para cambiar)";bar.querySelector("#b-meas").classList.toggle("is-dim",V.meas==="drag");
+    bar.querySelector("#b-meas").title="Medidas y distancias al mover: "+(V.meas==="off"?"desactivadas":"activadas")+" (clic para cambiar)";
     bar.querySelector("#b-glock").innerHTML=V.glock?IC.lock:IC.unlock;
     const n2=ed.canvas.getActiveObjects().length;bar.querySelectorAll("[data-al]").forEach(b=>{const k=b.dataset.al;b.disabled=n2<1||(["dh","dv","eq"].includes(k)&&n2<3)});
   }
@@ -286,7 +289,7 @@ export function mountComposer(root,ed){
   tgl("b-rul",()=>V.rulers=V.rulers?0:1);
   tgl("b-mlock",()=>V.mlock=V.mlock?0:1);ed.on("safe",()=>{});
   tgl("b-glock",()=>V.glock=V.glock?0:1);
-  tgl("b-meas",()=>{V.meas=V.meas==="drag"?"on":V.meas==="on"?"off":"drag"});
+  tgl("b-meas",()=>{V.meas=V.meas==="off"?"drag":"off"});
   const snapSet=p=>{ed.setSnap(p);saveSnap(ed.snapCfg);cfg().snap={...ed.snapCfg};ed.commit()};
   tgl("b-snap",()=>snapSet({on:!ed.snapCfg.on}));tgl("b-smart",()=>snapSet({smart:ed.snapCfg.smart===false}));
   bar.querySelector("#b-gui").onclick=()=>popFor&&popFor.id==="b-gui"?closePop2():openPop("b-gui",guidesPop,gBind);
@@ -296,7 +299,7 @@ export function mountComposer(root,ed){
   bar.querySelectorAll("[data-al]").forEach(b=>b.onclick=()=>align(b.dataset.al));
   // ---------- eventos del editor
   const c=ed.canvas;
-  const dragOn=()=>{ed._dragging=true;measure();info()},dragOff=()=>{ed._dragging=false;measure()};
+  const dragOn=()=>{ed._dragging=true;measure();info()},dragOff=()=>{ed._dragging=false;lumC=null;measure()};
   ["object:moving","object:scaling","object:resizing","object:rotating"].forEach(n=>c.on(n,dragOn));
   ["mouse:up","object:modified"].forEach(n=>c.on(n,dragOff));
   ["selection:created","selection:updated","selection:cleared"].forEach(n=>c.on(n,()=>{measure();sync()}));

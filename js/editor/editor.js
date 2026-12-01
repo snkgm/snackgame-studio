@@ -1,11 +1,11 @@
-import {getPfx,setPfx,applyPfx} from "./photofx.js?v=20261130g";
-import {StaticCanvas,Canvas,Rect,Circle,Ellipse,Triangle,Polygon,Line,FabricObject,Textbox,FabricImage,Point,Shadow,controlsUtils,filters as FX} from "../../vendor/fabric.min.mjs?v=20261130g";
-import {bgDataUrl,bgColors,BG_DEFAULT,gradDataUrl} from "../img/background.js?v=20261130g";
-import {loadSnap,snapMove,snapResize} from "./snap.js?v=20261130g";
-import {renderOverlay,overlayById} from "../img/overlays.js?v=20261130g";
-import {renderBgFx,fxActive,renderFloorShadow,FLOOR_DEFAULT} from "../img/fx.js?v=20261130g";
-import {contrastText,shade,lumOf,rgbToHex} from "../img/color.js?v=20261130g";
-import {autoFit} from "./textfx.js?v=20261130g";
+import {getPfx,setPfx,applyPfx} from "./photofx.js?v=20261201a";
+import {StaticCanvas,Canvas,Rect,Circle,Ellipse,Triangle,Polygon,Line,FabricObject,Textbox,FabricImage,Point,Shadow,controlsUtils,filters as FX} from "../../vendor/fabric.min.mjs?v=20261201a";
+import {bgDataUrl,bgColors,BG_DEFAULT,gradDataUrl} from "../img/background.js?v=20261201a";
+import {loadSnap,snapMove,snapResize} from "./snap.js?v=20261201a";
+import {renderOverlay,overlayById} from "../img/overlays.js?v=20261201a";
+import {renderBgFx,fxActive,renderFloorShadow,FLOOR_DEFAULT} from "../img/fx.js?v=20261201a";
+import {contrastText,shade,lumOf,rgbToHex} from "../img/color.js?v=20261201a";
+import {autoFit} from "./textfx.js?v=20261201a";
 const _tid=Textbox.prototype.initDimensions;
 Textbox.prototype.initDimensions=function(){_tid.call(this);if(this.boxH&&this.boxH>this.height)this.height=this.boxH};
 const PROPS=["pfx","boxH","name","locked","role","field","pattern","rule","orig","gen","caps","capsRaw","afit","afmax","afw","globalCompositeOperation"];
@@ -370,7 +370,7 @@ export class Editor{
   patch(o,props){o.set(props);o.setCoords();if(o.role==='product')this.applyFloorShadow();this.canvas.requestRenderAll();this.snap();this.emit("change")}
   toggleVisible(o){this.patch(o,{visible:o.visible===false});if(o.visible===false)this.canvas.discardActiveObject()}
   toggleLock(o){const l=!o.locked;this.patch(o,{locked:l,selectable:!l,evented:!l});if(l)this.canvas.discardActiveObject()}
-  remove(o){this.canvas.discardActiveObject();this.canvas.remove(o)}
+  remove(o){const c=this.canvas,l=o.type==='activeselection'?o.getObjects().slice():[o];c.discardActiveObject();if(l.length<2){c.remove(o);return}const was=this.busy;this.busy=true;l.forEach(x=>c.remove(x));this.busy=was;c.requestRenderAll();this.snap();this.emit('change')}
   mergeable(o){return o&&o.role!=="background"&&!DERIVED.includes(o.role)}
   async mergeLayers(objs,{keep=false}={}){
     const c=this.canvas,all=c.getObjects();objs=objs.filter(o=>this.mergeable(o)).sort((a,b)=>all.indexOf(a)-all.indexOf(b));
