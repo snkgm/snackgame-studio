@@ -161,3 +161,4 @@
 .rdy__n{margin:0;padding:var(--sp-2);border:var(--bw) solid var(--c-accent);border-radius:var(--r-sm)}
 .blk .seg{flex-wrap:wrap;max-width:100%}.blk .pubsw{align-self:flex-start}.blk .row2{align-items:end}
 .rdy__m summary{cursor:pointer;color:var(--c-muted);font-size:var(--fs-12);line-height:24px}.rdy__m[open] summary{margin-bottom:var(--sp-1)}
+.phead .bar .select{width:auto;flex:none}
