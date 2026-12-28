@@ -1,15 +1,16 @@
-import {store} from "./store.js?v=20261201q";
-import {mountCenter} from "../center/center.js?v=20261201q";
-import {mountSettings} from "../center/settings.js?v=20261201q";
-import {mountEditor} from "../editor/editorView.js?v=20261201q";
-import {mountTemplates} from "../center/templates.js?v=20261201q";
-import {mountAutomations,mountCampaign} from "../center/automations.js?v=20261201q";
-import {mountCampaignNew} from "../center/campaignNew.js?v=20261201q";
-import {CONFIG} from "./config.js?v=20261201q";
-import {auth} from "./auth.js?v=20261201q";
-import {closeMenu} from "./ui.js?v=20261201q";
-import {initNotify} from "./notify.js?v=20261201q";
-import {initTips} from "./tips.js?v=20261201q";
+import {store} from "./store.js?v=20261228d";
+import {mountCenter} from "../center/center.js?v=20261228d";
+import {mountSettings} from "../center/settings.js?v=20261228d";
+import {mountEditor} from "../editor/editorView.js?v=20261228d";
+import {mountTemplates} from "../center/templates.js?v=20261228d";
+import {mountAutomations,mountCampaign} from "../center/automations.js?v=20261228d";
+import {mountCampaignNew} from "../center/campaignNew.js?v=20261228d";
+import {mountReadyNew} from "../center/readyNew.js?v=20261228d";
+import {CONFIG} from "./config.js?v=20261228d";
+import {auth} from "./auth.js?v=20261228d";
+import {closeMenu} from "./ui.js?v=20261228d";
+import {initNotify} from "./notify.js?v=20261228d";
+import {initTips} from "./tips.js?v=20261228d";
 initTips();
 let view=document.getElementById("view");
 let cleanup=null,token=0;
@@ -27,10 +28,13 @@ async function route(){
   document.body.classList.toggle("is-editor",ed);
   document.querySelectorAll("[data-nav]").forEach(n=>n.classList.toggle("is-on",n.dataset.nav===(a||"")));
   let c;
-  if(a==="editor"&&id){store.flush();c=await mountEditor(view,id,{from:id2})}
+  if(a==="editor"&&id&&((store.post(id)||{}).assets||{}).meta?.ready){document.body.classList.remove("is-editor");const rp=store.post(id);view.innerHTML=`<div class="mnote"><h1>Imagen de Canva</h1><p class="hint">Esta publicación es una imagen terminada: se edita en Canva. Aquí puedes cambiar su fecha, descripción y modo desde la lista.</p><a class="btn btn--accent" href="#/automatizaciones${rp.campaign_id?"/"+rp.campaign_id:""}">Ir a la lista</a></div>`;c=()=>{}}
+  else if(a==="editor"&&id){store.flush();c=await mountEditor(view,id,{from:id2})}
   else if(a==="plantilla"&&id){store.flush();c=await mountEditor(view,id,{template:true})}
+  else if(a==="plantillas"&&id==="canva")c=mountReadyNew(view,{tpl:true});
   else if(a==="plantillas")c=mountTemplates(view);
   else if(a==="automatizaciones"&&id==="nueva")c=mountCampaignNew(view,id2);
+  else if(a==="automatizaciones"&&(id==="canva"||id==="imagenes"))c=mountReadyNew(view);
   else if(a==="automatizaciones"&&id)c=mountCampaign(view,id);
   else if(a==="automatizaciones")c=mountAutomations(view);
   else if(a==="ajustes")c=mountSettings(view);
