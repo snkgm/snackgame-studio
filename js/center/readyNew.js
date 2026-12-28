@@ -9,7 +9,7 @@ import {withHeadless} from "../studio/headless.js?v=20261228d";
 import {buildSkeleton} from "../studio/skeleton.js?v=20261228d";
 import {schedBody,schedClick,schedChange} from "./schedUi.js?v=20261228d";
 import {scheduleDates,fmtMadrid} from "../studio/schedule.js?v=20261228d";
-const pad=n=>String(n).padStart(2,"0"),RF=["post-4x5","post-3x4","post-1x1"],MAX=10,IGD={mode:"prueba",loc:true,alt:"",collab:""};
+const pad=n=>String(n).padStart(2,"0"),RF=["post-4x5","post-3x4","post-1x1"],MAX=10,EVERY=[[1,"1 h"],[3,"3 h"],[6,"6 h"],[12,"12 h"],[24,"24 h"]],IGD={mode:"prueba",loc:true,alt:"",collab:""};
 const stem=n=>String(n||"").replace(/\.[^.]+$/,"").replace(/\s+/g," ").trim();
 const blobOf=(c,q)=>new Promise(r=>c.toBlob(r,"image/jpeg",q));
 async function bitmap(file){try{return await createImageBitmap(file,{imageOrientation:"from-image"})}catch{return await createImageBitmap(file)}}
@@ -66,7 +66,7 @@ export async function createTemplates(o){
 }
 export function mountReadyNew(root,{tpl=false}={}){
   const d=new Date();d.setDate(d.getDate()+1);
-  const S={kind:"post",ratio:"post-4x5",how:"single",order:"last",per:1,pages:[],name:"",url:"",caption:"",sync:false,busy:false,prog:"",conn:null,design:null,loading:false,
+  const S={kind:"post",ratio:"post-4x5",how:"single",order:"last",per:1,pages:[],name:"",url:"",caption:"",sync:false,every:12,busy:false,prog:"",conn:null,design:null,loading:false,
     typeId:(store.types.find(t=>t.name==="Diario")||{}).id||"",catId:(store.cats.find(c=>c.name==="Funkos")||{}).id||"",
     sched:{mode:"interval",days:[0,2,4],every:1,hours:12,minutes:5,time:"09:00",start:`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`}};
   root.innerHTML=`<div class="auto"><a class="btn btn--sm auto__back" href="#/${tpl?"plantillas":"automatizaciones"}">${I["arrow-left"]}<span>${tpl?"Plantillas":"Automatizaciones"}</span></a><h1 class="auto__h">${tpl?"Plantilla desde Canva":"Traer de Canva"}</h1><div id="blocks" class="auto__blocks"></div></div>`;
@@ -100,7 +100,7 @@ export function mountReadyNew(root,{tpl=false}={}){
 <details class="rdy__m"${S.conn==="err"?" open":""}><summary>O sube las páginas a mano</summary><label class="rdy__drop" id="drop" for="rf"><b>Arrastra aquí las páginas del diseño</b><span class="hint">En Canva: Compartir → Descargar → JPG o PNG. Subidas a mano no se actualizan solas.</span></label></details><input type="file" id="rf" accept="image/*" multiple hidden>
 ${one()&&S.pages.length>MAX?`<p class="rdy__n" role="status">El diseño tiene ${S.pages.length} páginas e Instagram admite ${MAX} por carrusel. Se usan ${A.length}: pulsa una página para quitarla y otra para ponerla en su lugar.</p>`:""}
 ${cards?`<div class="rdy__h"><b>${A.length} de ${S.pages.length} elegidas</b><button type="button" class="btn btn--sm" data-clr>Vaciar</button></div><div class="rdy__g">${cards}</div>`:""}
-${tpl?"":`<label class="pubsw${S.sync?" is-on":""}"><input type="checkbox" id="rs"${S.sync?" checked":""}${canSync()?"":" disabled"}><i></i><span>Actualizar desde el mismo diseño<small>${canSync()?S.sync?"Revisa el diseño cada 30 minutos":"Desactivado":S.design?"Las páginas no tienen la proporción elegida":"Carga antes las páginas desde el enlace"}</small></span></label>`}`)
+${tpl?"":`<label class="pubsw${S.sync?" is-on":""}"><input type="checkbox" id="rs"${S.sync?" checked":""}${canSync()?"":" disabled"}><i></i><span>Actualizar desde el mismo diseño<small>${canSync()?S.sync?`Revisa el diseño cada ${S.every} h`:"Desactivado":S.design?"Las páginas no tienen la proporción elegida":"Carga antes las páginas desde el enlace"}</small></span></label>${S.sync&&canSync()?`<div class="field"><label>Revisar cada</label>${seg("ev",EVERY,S.every)}</div>`:""}`}`)
 +(tpl||one()?"":blk("Orden de salida",`${seg("ord",[["first","La página 1 sale primero"],["last","La página 1 sale la última"]],S.order)}<p class="hint">${S.order==="last"?"Empieza por la última página del diseño. Lo nuevo que pongas arriba queda al final de la cola.":"Empieza por la página 1 del diseño."}</p>`))
 +(tpl?"":blk("Frecuencia y horario",(one()?dt:run()?`<div class="field"><label>Minutos entre historias</label>${seg("gap",[5,10,15,30,60].map(n=>[n,n]),S.sched.minutes)}</div>${dt}`:schedBody(S.sched))+(past?`<p class="hint over">La primera fecha ya ha pasado.</p>`:"")+(run()&&ds.length>1&&day(ds[0])!==day(ds[ds.length-1])?`<p class="hint over">Las últimas pasan al día siguiente. Empieza antes o reduce los minutos.</p>`:"")))
 +blk("Tipo y categoría",`<div class="row2"><div class="field"><label for="rt">Tipo</label><select class="select" id="rt">${opts(store.types,S.typeId)}</select></div><div class="field"><label for="rc">Categoría</label><select class="select" id="rc">${opts(store.cats,S.catId)}</select></div></div>${tpl?`<p class="hint">Cada página queda de fondo y el Studio pone encima el producto y los textos.</p>`:""}`)
@@ -141,6 +141,7 @@ ${tpl?"":`<label class="pubsw${S.sync?" is-on":""}"><input type="checkbox" id="r
     else if(D.fmt){S.ratio=D.fmt;chk()}
     else if(D.how){if(D.how!==S.how){const was=one();S.how=D.how;S.order=D.how==="carousel"?"first":"last";if(was)S.pages.forEach(p=>p.on=true)}cap()}
     else if(D.ord)S.order=D.ord;
+    else if(D.ev)S.every=+D.ev;
     else if(D.per)S.per=+D.per;
     else if(D.gap)S.sched.minutes=+D.gap;
     else if(D.tg){const p=S.pages[+D.tg];if(!p.on&&one()&&on().length>=MAX)return toast(`Máximo ${MAX} por carrusel: quita otra página antes`,{kind:"err"});p.on=!p.on}
@@ -171,7 +172,7 @@ ${tpl?"":`<label class="pubsw${S.sync?" is-on":""}"><input type="checkbox" id="r
     try{
       await fetchPages(on());
       if(tpl){const r=await createTemplates({...c,pages:on()});toast(r.length>1?`${r.length} plantillas creadas`:"Plantilla creada");location.hash=r.length>1?"#/plantillas":`#/plantilla/${r[0].id}`}
-      else{const r=await createReady({...c,groups:groups(),how:S.how,order:one()?"first":S.order,sched:{...sch()},caption:S.caption.trim(),link:S.design?{sync:S.sync&&canSync(),design:S.design.id,updated_at:S.design.updated_at,known:S.pages.map(p=>p.id),per:S.per||1}:null});toast("Lista creada en modo Prueba");location.hash=`#/automatizaciones/${r.id}`}
+      else{const r=await createReady({...c,groups:groups(),how:S.how,order:one()?"first":S.order,sched:{...sch()},caption:S.caption.trim(),link:S.design?{sync:S.sync&&canSync(),every:S.every,checked_at:new Date().toISOString(),design:S.design.id,updated_at:S.design.updated_at,known:S.pages.map(p=>p.id),per:S.per||1}:null});toast("Lista creada en modo Prueba");location.hash=`#/automatizaciones/${r.id}`}
     }catch(er){toast(er.message||String(er),{kind:"err"});S.busy=false;render()}
   }
   render();

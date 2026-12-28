@@ -5,6 +5,7 @@ import {I} from "../app/icons.js?v=20261228d";
 import {esc,toast,modal} from "../app/ui.js?v=20261228d";
 import {fmtById} from "../app/formats.js?v=20261228d";
 import {STAGES} from "../studio/pipeline.js?v=20261228d";
+import {canva} from "../app/canva.js?v=20261228d";
 import {CONFIG} from "../app/config.js?v=20261228d";
 import {schedBody,schedClick,schedChange} from "./schedUi.js?v=20261228d";
 import {fmtMadrid,scheduleDates,parseList} from "../studio/schedule.js?v=20261228d";
@@ -58,7 +59,9 @@ export function mountAutomations(root){
   return ()=>{alive=false;clearInterval(t);clearInterval(th)};
 }
 export function mountCampaign(root,id){
-  let alive=true,C=null,items=[],posts=[];const RDY=()=>!!(C&&C.config&&C.config.kind==="ready");
+  let alive=true,C=null,items=[],posts=[];let cvBusy=false;
+  async function cvNow(){cvBusy=true;paint();try{const r=(await canva.sync(id))[id]||"Esta lista no se puede actualizar";cvBusy=false;await load();toast(/^Error/.test(r)?r:"Canva: "+r,/^Error/.test(r)?{kind:"err"}:{})}catch(er){cvBusy=false;toast(er.message,{kind:"err"});paint()}}
+  const RDY=()=>!!(C&&C.config&&C.config.kind==="ready");
   root.innerHTML=`<div class="auto" id="p"><p class="hint">Cargando…</p></div>`;
   const P=root.querySelector("#p");
   async function load(){
@@ -147,7 +150,7 @@ export function mountCampaign(root,id){
     const sw=`<label class="pubsw${swOn()?" is-on":""}" title="Activa o desactiva la publicación automática de toda la lista"><input type="checkbox" data-a="swpub"${swOn()?" checked":""}><i></i><span>Publicar<small>${swOn()?"Activo":"Desactivado"}</small></span></label>`;
     const tile=(k,v,c="")=>`<div class="tile ${c}"><b>${v}</b><span>${k}</span></div>`;
     P.innerHTML=`<a class="btn btn--sm auto__back" href="#/automatizaciones">${I["arrow-left"]}<span>Automatizaciones</span></a>
-<div class="phead"><div><h1 class="auto__h">${esc(C.name)}</h1><span class="cst cst--${C.status}">${CST[C.status]}</span> <span class="hint">${esc(store.typeName(C.type_id))} · ${esc(store.catName(C.category_id))} · ${(C.formats||[]).map(f=>fmtById(f).short).join(", ")} · ${n} img/publicación</span></div><div class="bar">${sw}${CONFIG.CANVA_SYNC&&RDY()&&C.config.canva&&C.config.canva.design?`<label class="pubsw${C.config.canva.sync?" is-on":""}" title="Si está activo, los cambios del diseño de Canva se aplican a lo que aún no se ha publicado"><input type="checkbox" data-a="swsync"${C.config.canva.sync?" checked":""}><i></i><span>Actualizar de Canva<small>${C.config.canva.sync?"Activo":"Desactivado"}</small></span></label>`:""}${btns}</div></div>
+<div class="phead"><div><h1 class="auto__h">${esc(C.name)}</h1><span class="cst cst--${C.status}">${CST[C.status]}</span> <span class="hint">${esc(store.typeName(C.type_id))} · ${esc(store.catName(C.category_id))} · ${(C.formats||[]).map(f=>fmtById(f).short).join(", ")} · ${n} img/publicación</span></div><div class="bar">${sw}${CONFIG.CANVA_SYNC&&RDY()&&C.config.canva&&C.config.canva.design?`<label class="pubsw${C.config.canva.sync?" is-on":""}" title="Si está activo, los cambios del diseño de Canva se aplican a lo que aún no se ha publicado"><input type="checkbox" data-a="swsync"${C.config.canva.sync?" checked":""}><i></i><span>Actualizar de Canva<small>${C.config.canva.sync?`Cada ${C.config.canva.every||12} h`:"Desactivado"}</small></span></label>${C.config.canva.sync?`<select class="select" data-a="cvevery" aria-label="Cada cuánto revisar Canva" title="Cada cuánto revisar Canva">${[1,3,6,12,24].map(n=>`<option value="${n}"${n===(C.config.canva.every||12)?" selected":""}>Cada ${n} h</option>`).join("")}</select>`:""}<button class="btn" data-a="cvnow" title="${C.config.canva.checked_at?"Última revisión: "+esc(fmtMadrid(C.config.canva.checked_at)):"Aún sin revisar"}"${cvBusy?" disabled":""}>${cvBusy?"Actualizando…":"Actualizar de Canva ahora"}</button>`:""}${btns}</div></div>
 ${banner}${errs}
 <div class="dash"><div class="cdc"><span class="cdc__l">Próxima publicación</span><b class="cdc__t" data-cd="${uWhen||""}">${uWhen?cdTxt(new Date(uWhen)-Date.now()):"—"}</b><span class="cdc__s">${U?`${esc(U.i.name)} · ${fmtMadrid(uWhen)}${uPub?"":" · <i class='over'>modo Prueba: no se publicará</i>"}`:"No quedan publicaciones por salir"}</span></div>
 <div class="pbx"><div class="pbx__h"><b>Publicadas ${nPub}/${nT}</b><span>${lastPub?`Última: ${fmtMadrid(lastPub)}`:"Aún no se ha publicado ninguna"}</span></div>
@@ -180,6 +183,7 @@ ${banner}${errs}
       else if(b.dataset.a==="regen"){modal("Regenerar imágenes","<p>Se vuelven a generar todas las imágenes de la lista con el diseño actual. Las fechas se mantienen y las publicaciones anteriores se sustituyen.</p>",{ok:"Regenerar",onOk:async()=>{const skip=items.filter(i=>isPub(psOf(i))).map(i=>i.id);await fetch(`${db.REST}campaign_items?campaign_id=eq.${id}&status=in.(scheduled,error)${skip.length?`&id=not.in.(${skip.join(",")})`:""}`,{method:"PATCH",headers:db.H,body:JSON.stringify({status:"pending",attempts:0,error:null,locked_by:null,photos:null})});await setC({status:"running"});toast("En cola")}})}
       else if(b.dataset.a==="ics")ics();
       else if(b.dataset.a==="pubnow")pubNow();
+      else if(b.dataset.a==="cvnow")cvNow();
       else if(b.dataset.a==="edit")editCamp();
       else if(b.dataset.a==="add")location.hash=`#/automatizaciones/nueva/${id}`;
     }catch(er){toast(er.message,{kind:"err"})}
@@ -192,7 +196,7 @@ ${banner}${errs}
       if(ig.mode==="publicar"&&p.status==="review")patch.status="scheduled";
       Object.assign(p,patch);return db.update("posts",p.id,patch)}));}catch(er){toast(er.message,{kind:"err"})}
   };
-  P.addEventListener("change",async e=>{const t=e.target;if(t.dataset&&t.dataset.a==="swsync"){try{const cv={...C.config.canva,sync:t.checked},cfg={...C.config,canva:cv};await db.update("campaigns",id,{config:cfg});C={...C,config:cfg};toast(t.checked?"Se actualizará desde el mismo diseño de Canva":"Imágenes congeladas")}catch(er){toast(er.message,{kind:"err"})}paint();return}if(!t.dataset||t.dataset.a!=="swpub")return;
+  P.addEventListener("change",async e=>{const t=e.target;if(t.dataset&&t.dataset.a==="cvevery"){try{const cur=(await db.get("campaigns",id)).config,cfg={...cur,canva:{...cur.canva,every:+t.value}};await db.update("campaigns",id,{config:cfg});C={...C,config:cfg};toast(`Canva se revisará cada ${t.value} h`)}catch(er){toast(er.message,{kind:"err"})}paint();return}if(t.dataset&&t.dataset.a==="swsync"){try{const cur=(await db.get("campaigns",id)).config,cfg={...cur,canva:{...cur.canva,sync:t.checked}};await db.update("campaigns",id,{config:cfg});C={...C,config:cfg};toast(t.checked?"Se actualizará desde el mismo diseño de Canva":"Imágenes congeladas")}catch(er){toast(er.message,{kind:"err"})}paint();return}if(!t.dataset||t.dataset.a!=="swpub")return;
     const on=t.checked,miss=posts.filter(p=>p.status!=="published"&&p.format!=="story-9x16"&&!(p.caption||"").trim()).length;
     const go=async()=>{try{await setAll(on?"publicar":"prueba");toast(on?"Publicación automática activada":"Publicación automática desactivada")}catch(er){toast(er.message,{kind:"err"})}paint()};
     if(on&&miss){t.checked=false;modal("Activar publicación",`<p>${miss} publicación${miss>1?"es":""} sin descripción darán error al llegar su hora. ¿Activar igualmente?</p>`,{ok:"Activar",onOk:go});return}
