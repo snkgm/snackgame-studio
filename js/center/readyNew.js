@@ -22,11 +22,13 @@ async function toJpeg(file,f){
 }
 async function pool(n,tasks){let i=0;await Promise.all(Array.from({length:Math.min(n,tasks.length)},async()=>{while(i<tasks.length){const k=i++;await tasks[k]()}}))}
 const isCanva=u=>/^https:\/\/((www\.)?canva\.com\/(design|d)\/|canva\.link\/)[\w-]+/i.test(u.trim());
+const capOf=g=>(g.find(p=>p.cap&&p.cap.trim())||g[0]).cap||"",tags=t=>(t.match(/#[\p{L}\d_]+/gu)||[]).length;
+const capMsg=t=>tags(t)>5?`Máximo 5 hashtags: tienes ${tags(t)}`:t.trim()?`${tags(t)} de 5 hashtags`:"Sin descripción no se podrá publicar";
 export async function createReady(o){
-  const {groups,fmt,how="single",sched,typeId=null,catId=null,url="",link=null,caption="",order="first",onProgress=()=>{}}=o,f=fmtById(fmt);
+  const {groups,fmt,how="single",sched,typeId=null,catId=null,url="",link=null,order="first",onProgress=()=>{}}=o,f=fmtById(fmt);
   if(!groups.length)throw new Error("Sin páginas");
   const ds=scheduleDates({...sched},groups.length);if(ds.length<groups.length)throw new Error("Elige algún día de la semana");
-  const name=(o.name||"").trim()||"Diseño de Canva",camp=await db.insert("campaigns",{name,type_id:typeId,category_id:catId,formats:[fmt],images_per_post:Math.max(...groups.map(g=>g.length)),templates:{},schedule:{...sched,tz:"Europe/Madrid"},config:{kind:"ready",how,order,canva:url?{url,...(link||{sync:false}),how,order,caption}:null},status:"running",started_at:new Date().toISOString()});
+  const name=(o.name||"").trim()||"Diseño de Canva",camp=await db.insert("campaigns",{name,type_id:typeId,category_id:catId,formats:[fmt],images_per_post:Math.max(...groups.map(g=>g.length)),templates:{},schedule:{...sched,tz:"Europe/Madrid"},config:{kind:"ready",how,order,canva:url?{url,...(link||{sync:false}),how,order}:null},status:"running",started_at:new Date().toISOString()});
   try{
     const all=groups.flat();let done=0;
     await pool(3,all.map(p=>async()=>{const r=await toJpeg(p.file,f);p.url=await db.upload(`ready/${camp.id}/${fmt}-p${p.page}.jpg`,r.blob);p.th=await db.upload(`thumbs/r-${camp.id}-p${p.page}.jpg`,r.thumb);onProgress(++done,all.length)}));
@@ -34,7 +36,7 @@ export async function createReady(o){
     groups.forEach((g,k)=>{
       const iid=crypto.randomUUID(),pid=crypto.randomUUID(),nm=g.length>1?(groups.length>1?`Carrusel · páginas ${g.map(p=>p.page).join(", ")}`:name).slice(0,60):(stem(g[0].name)||`Página ${g[0].page}`).slice(0,60);
       items.push({id:iid,campaign_id:camp.id,pos:k+1,name:nm,url:"",subtitle:g.length>1?`${g.length} imágenes`:"",status:"scheduled",scheduled_at:ds[k],post_ids:[pid]});
-      posts.push({id:pid,title:nm,status:"scheduled",scheduled_at:ds[k],type_id:typeId,category_id:catId,template_id:null,format:fmt,group_id:null,data:{},product:null,thumb_url:g[0].th,campaign_id:camp.id,item_id:iid,caption:fmt==="story-9x16"?"":caption,assets:{finals:g.map(p=>p.url),order:g.map((_,j)=>j+1),meta:{prepared:true,published:false,ready:true,pages:g.map(p=>p.page),...(g.every(p=>p.id)?{pageIds:g.map(p=>p.id)}:{})},ig:{...IGD}}});
+      posts.push({id:pid,title:nm,status:"scheduled",scheduled_at:ds[k],type_id:typeId,category_id:catId,template_id:null,format:fmt,group_id:null,data:{},product:null,thumb_url:g[0].th,campaign_id:camp.id,item_id:iid,caption:fmt==="story-9x16"?"":capOf(g).trim(),assets:{finals:g.map(p=>p.url),order:g.map((_,j)=>j+1),meta:{prepared:true,published:false,ready:true,pages:g.map(p=>p.page),...(g.every(p=>p.id)?{pageIds:g.map(p=>p.id)}:{})},ig:{...IGD}}});
     });
     await db.bulk("campaign_items",items);await db.bulk("posts",posts);
     store.load?.().catch(()=>{});
@@ -66,7 +68,7 @@ export async function createTemplates(o){
 }
 export function mountReadyNew(root,{tpl=false}={}){
   const d=new Date();d.setDate(d.getDate()+1);
-  const S={kind:"post",ratio:"post-4x5",how:"single",order:"last",per:1,pages:[],name:"",url:"",caption:"",sync:false,every:12,busy:false,prog:"",conn:null,design:null,loading:false,
+  const S={kind:"post",ratio:"post-4x5",how:"single",order:"last",per:1,pages:[],name:"",url:"",sync:false,every:12,busy:false,prog:"",conn:null,design:null,loading:false,
     typeId:(store.types.find(t=>t.name==="Diario")||{}).id||"",catId:(store.cats.find(c=>c.name==="Funkos")||{}).id||"",
     sched:{mode:"interval",days:[0,2,4],every:1,hours:12,minutes:5,time:"09:00",start:`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`}};
   root.innerHTML=`<div class="auto"><a class="btn btn--sm auto__back" href="#/${tpl?"plantillas":"automatizaciones"}">${I["arrow-left"]}<span>${tpl?"Plantillas":"Automatizaciones"}</span></a><h1 class="auto__h">${tpl?"Plantilla desde Canva":"Traer de Canva"}</h1><div id="blocks" class="auto__blocks"></div></div>`;
@@ -104,7 +106,7 @@ ${tpl?"":`<label class="pubsw${S.sync?" is-on":""}"><input type="checkbox" id="r
 +(tpl||one()?"":blk("Orden de salida",`${seg("ord",[["first","La página 1 sale primero"],["last","La página 1 sale la última"]],S.order)}<p class="hint">${S.order==="last"?"Empieza por la última página del diseño. Lo nuevo que pongas arriba queda al final de la cola.":"Empieza por la página 1 del diseño."}</p>`))
 +(tpl?"":blk("Frecuencia y horario",(one()?dt:run()?`<div class="field"><label>Minutos entre historias</label>${seg("gap",[5,10,15,30,60].map(n=>[n,n]),S.sched.minutes)}</div>${dt}`:schedBody(S.sched))+(past?`<p class="hint over">La primera fecha ya ha pasado.</p>`:"")+(run()&&ds.length>1&&day(ds[0])!==day(ds[ds.length-1])?`<p class="hint over">Las últimas pasan al día siguiente. Empieza antes o reduce los minutos.</p>`:"")))
 +blk("Tipo y categoría",`<div class="row2"><div class="field"><label for="rt">Tipo</label><select class="select" id="rt">${opts(store.types,S.typeId)}</select></div><div class="field"><label for="rc">Categoría</label><select class="select" id="rc">${opts(store.cats,S.catId)}</select></div></div>${tpl?`<p class="hint">Cada página queda de fondo y el Studio pone encima el producto y los textos.</p>`:""}`)
-+(tpl||story()?"":blk("Descripción",`<div class="field"><label for="rd">Descripción para todas (opcional)</label><textarea class="input area" id="rd" rows="5" maxlength="2200" placeholder="Texto y hasta 5 hashtags">${esc(S.caption)}</textarea></div><p class="hint">Podrás cambiar cada una en la lista. Las páginas nuevas que lleguen de Canva usan este texto; sin él se quedan en Prueba.</p>`))
++(tpl||story()||!G.length?"":blk(G.length>1?"Descripción de cada publicación":"Descripción",`<p class="hint">${G.length>1?"En orden de salida. ":""}También puedes escribirlas o cambiarlas después en la lista.${S.sync&&canSync()?" Las páginas nuevas que lleguen de Canva se quedan en Prueba hasta que escribas la suya.":""}</p><div class="rdy__l">${G.map((g,n)=>{const t=capOf(g),x=S.pages.indexOf(g[0]);return `<div class="rdy__d"><img src="${g[0].thumb}" alt="" style="--ar:${f.w}/${f.h}"><div class="field"><label for="cp${x}">Publicación ${n+1} · página${g.length>1?"s":""} ${g.map(p=>p.page).join(", ")}${ds[n]?` · ${fmtMadrid(ds[n])}`:""}</label><textarea class="input area" id="cp${x}" data-cp="${x}" rows="4" maxlength="2200" placeholder="Texto y hasta 5 hashtags">${esc(t)}</textarea><small class="${tags(t)>5||!t.trim()?"over":"hint"}">${capMsg(t)}</small></div></div>`}).join("")}</div>`))
 +blk("Nombre",`<div class="field"><label for="rn">${tpl?"Nombre de la plantilla":"Nombre de la lista"}</label><input class="input" id="rn" value="${esc(S.name)}" placeholder="${tpl?"Plantilla de Canva":"Diseño de Canva"}"></div>`)
 +`<section class="blk blk--sum"><h2>Resumen</h2><p>${esc(sum)}</p><div class="bar"><button type="button" class="btn btn--accent" id="go"${A.length&&!S.busy&&!bad?"":" disabled"}>${S.busy?esc(S.prog||"Procesando…"):tpl?"Crear plantillas":"Subir y programar"}</button></div>${tpl?"":`<p class="hint">Se crea en modo Prueba: no se publica nada hasta que lo actives en la lista.</p>`}</section>`;
   }
@@ -112,8 +114,9 @@ ${tpl?"":`<label class="pubsw${S.sync?" is-on":""}"><input type="checkbox" id="r
   async function load(){
     S.loading=true;render();
     try{const d=await canva.load(S.url.trim());if(!d.pages.length)throw new Error("Ese diseño no tiene páginas");
+      const same=S.design&&S.design.id===d.design,old=new Map(same?S.pages.map(p=>[p.id,p]):[]);
       S.design={id:d.design,updated_at:d.updated_at};if(!S.name)S.name=d.title;
-      S.pages=d.pages.map(p=>({id:p.id,src:p.page,name:"",w:p.w||4,h:p.h||5,thumb:p.thumb,warn:"",on:true,join:false}));cap();chk();S.sync=!tpl&&canSync()}
+      S.pages=d.pages.map(p=>({id:p.id,src:p.page,name:"",w:p.w||4,h:p.h||5,thumb:p.thumb,warn:"",on:old.get(p.id)?.on??(!same||!one()),join:old.get(p.id)?.join||false,cap:old.get(p.id)?.cap||""}));cap();chk();S.sync=!tpl&&canSync()&&(!same||S.sync)}
     catch(e){toast(e.message,{kind:"err"})}
     S.loading=false;render();
   }
@@ -129,7 +132,7 @@ ${tpl?"":`<label class="pubsw${S.sync?" is-on":""}"><input type="checkbox" id="r
     fs.sort((a,b)=>a.name.localeCompare(b.name,"es",{numeric:true,sensitivity:"base"}));
     for(const file of fs){
       try{const bmp=await bitmap(file),t=document.createElement("canvas");t.width=240;t.height=Math.round(240*bmp.height/bmp.width);t.getContext("2d").drawImage(bmp,0,0,t.width,t.height);const w=bmp.width,h=bmp.height;bmp.close();
-        if(S.design){S.design=null;S.pages=[];S.sync=false}S.pages.push({file,name:file.name,w,h,thumb:t.toDataURL("image/jpeg",.7),warn:"",on:true,join:false})}
+        if(S.design){S.design=null;S.pages=[];S.sync=false}S.pages.push({file,name:file.name,w,h,thumb:t.toDataURL("image/jpeg",.7),warn:"",on:true,join:false,cap:""})}
       catch{toast("No se pudo leer «"+file.name+"»",{kind:"err"})}
     }
     cap();chk();render();
@@ -162,17 +165,19 @@ ${tpl?"":`<label class="pubsw${S.sync?" is-on":""}"><input type="checkbox" id="r
     if(t.id==="rs"){S.sync=t.checked;render();return}
     if(schedChange(S.sched,t))render();
   });
-  B.addEventListener("input",e=>{const t=e.target;if(t.id==="rn")S.name=t.value;else if(t.id==="rd")S.caption=t.value;else if(t.id==="rl")S.url=t.value});
+  B.addEventListener("input",e=>{const t=e.target;if(t.id==="rn")S.name=t.value;else if(t.dataset.cp){const pg=S.pages[+t.dataset.cp],g=natural().find(x=>x[0]===pg)||[pg];g.forEach(p=>p.cap="");pg.cap=t.value;const m=t.nextElementSibling;m.textContent=capMsg(t.value);m.className=tags(t.value)>5||!t.value.trim()?"over":"hint"}else if(t.id==="rl")S.url=t.value});
   B.addEventListener("dragover",e=>{const z=e.target.closest("#drop");if(z){e.preventDefault();z.classList.add("is-over")}});
   B.addEventListener("dragleave",e=>{e.target.closest("#drop")?.classList.remove("is-over")});
   B.addEventListener("drop",e=>{const z=e.target.closest("#drop");if(z){e.preventDefault();z.classList.remove("is-over");addFiles(e.dataTransfer.files)}});
   async function go(){
-    if(!on().length)return;S.busy=true;S.prog="Procesando…";render();
+    if(!on().length)return;
+    if(!tpl&&!story()){const bad=groups().findIndex(g=>tags(capOf(g))>5);if(bad>=0)return toast(`La publicación ${bad+1} tiene más de 5 hashtags`,{kind:"err"})}
+    S.busy=true;S.prog="Procesando…";render();
     const onProgress=(a,b)=>{S.prog=`Subiendo ${a}/${b}…`;const g=B.querySelector("#go");if(g)g.textContent=S.prog},c={fmt:fmt(),typeId:S.typeId||null,catId:S.catId||null,url:S.url.trim(),name:S.name,onProgress};
     try{
       await fetchPages(on());
       if(tpl){const r=await createTemplates({...c,pages:on()});toast(r.length>1?`${r.length} plantillas creadas`:"Plantilla creada");location.hash=r.length>1?"#/plantillas":`#/plantilla/${r[0].id}`}
-      else{const r=await createReady({...c,groups:groups(),how:S.how,order:one()?"first":S.order,sched:{...sch()},caption:S.caption.trim(),link:S.design?{sync:S.sync&&canSync(),every:S.every,checked_at:new Date().toISOString(),design:S.design.id,updated_at:S.design.updated_at,known:S.pages.map(p=>p.id),per:S.per||1}:null});toast("Lista creada en modo Prueba");location.hash=`#/automatizaciones/${r.id}`}
+      else{const r=await createReady({...c,groups:groups(),how:S.how,order:one()?"first":S.order,sched:{...sch()},link:S.design?{sync:S.sync&&canSync(),every:S.every,checked_at:new Date().toISOString(),design:S.design.id,updated_at:S.design.updated_at,known:S.pages.map(p=>p.id),per:S.per||1}:null});toast("Lista creada en modo Prueba");location.hash=`#/automatizaciones/${r.id}`}
     }catch(er){toast(er.message||String(er),{kind:"err"});S.busy=false;render()}
   }
   render();
