@@ -85,7 +85,10 @@ export function mountReadyNew(root,{tpl=false}={}){
   const groups=()=>{const g=natural();return S.order==="last"&&!one()?g.reverse():g};
   const sch=()=>one()?{...S.sched,mode:"interval",every:1}:run()?{...S.sched,mode:"minutes"}:S.sched;
   const cap=()=>{if(one()){let n=0;S.pages.forEach(p=>{if(p.on&&++n>MAX)p.on=false})}};
-  const chk=()=>{const f=fmtById(fmt()),r=f.w/f.h;S.pages.forEach(x=>{x.warn=Math.abs(x.w/x.h-r)/r>.03?"Se recorta al centro":""})};
+  const chk=()=>{const f=fmtById(fmt()),r=f.w/f.h;S.pages.forEach(x=>{x.warn=Math.abs(x.w/x.h-r)/r>.03?(x.w/x.h>r?"Se cortarían los lados":"Se cortaría arriba y abajo"):""})};
+  const LB={"post-4x5":"4:5 vertical","post-3x4":"3:4 vertical","post-1x1":"1:1 cuadrada","story-9x16":"9:16 historia"};
+  const best=()=>{const a=on().filter(p=>p.w&&p.h);if(!a.length)return null;const n=new Map();a.forEach(p=>{const id=[...RF,"story-9x16"].find(k=>{const f=fmtById(k),r=f.w/f.h;return Math.abs(p.w/p.h-r)/r<=.03});if(id)n.set(id,(n.get(id)||0)+1)});return [...n].sort((x,y)=>y[1]-x[1])[0]?.[0]||null};
+  const auto=()=>{const b=best();if(b&&!story()&&RF.includes(b))S.ratio=b;chk()};
   function render(){
     S.pages.forEach((p,i)=>p.page=p.src||i+1);
     const f=fmtById(fmt()),G=groups(),A=on(),ds=!tpl&&G.length?scheduleDates({...sch()},G.length):[],past=ds.length&&new Date(ds[0])<new Date(),bad=S.url.trim()&&!isCanva(S.url);
@@ -95,14 +98,15 @@ export function mountReadyNew(root,{tpl=false}={}){
     const dt=`<div class="row2"><div class="field"><label for="sd">Día</label><input class="input" type="date" id="sd" value="${S.sched.start}"></div><div class="field"><label for="st">${run()?"Hora de la primera":"Hora"} (Europa/Madrid)</label><input class="input" type="time" id="st" value="${S.sched.time}"></div></div>`;
     const what=story()?["historia","historias"]:["publicación","publicaciones"];
     const sum=!A.length?"Aún no hay páginas elegidas.":tpl?`${pl(A.length,"plantilla nueva","plantillas nuevas")}.`:one()?`1 ${A.length>1?`carrusel de ${A.length} imágenes`:"publicación"}${ds[0]?` · ${fmtMadrid(ds[0])}`:""}`:`${pl(A.length,"página","páginas")} → ${pl(G.length,...what)}${ds.length?` · ${ds.length>1?`del ${fmtMadrid(ds[0])} al ${fmtMadrid(ds[ds.length-1])}`:fmtMadrid(ds[0])}`:""}`;
-    B.innerHTML=blk(tpl?"Para qué es la plantilla":"Qué vas a crear",`${seg("kind",[["post","Publicación"],["story","Historia"]],S.kind)}${story()?`<p class="hint">Vertical 9:16 · ${f.w}×${f.h}.</p>`:`<div class="field"><label>Proporción</label>${seg("fmt",RF.map(id=>[id,fmtById(id).short]),S.ratio)}</div>${S.ratio==="post-3x4"&&!tpl?`<p class="hint">No está comprobado que Instagram acepte 3:4 desde el Studio. Si da error, usa 4:5.</p>`:""}`}`)
+    B.innerHTML=blk(tpl?"Para qué es la plantilla":"Qué vas a crear",`${seg("kind",[["post","Publicación"],["story","Historia"]],S.kind)}${story()?`<p class="hint">Vertical 9:16 · ${f.w}×${f.h}.</p>`:`<div class="field"><label>Proporción</label>${seg("fmt",RF.map(id=>[id,LB[id]]),S.ratio)}</div>${S.ratio==="post-3x4"&&!tpl?`<p class="hint">No está comprobado que Instagram acepte 3:4 desde el Studio. Si da error, usa 4:5.</p>`:""}`}`)
 +(tpl?"":blk("Cómo se usan las páginas",`${seg("how",[["carousel","Carrusel"],["single",story()?"Historias separadas":"Publicaciones separadas"]],S.how)}<p class="hint">${one()?"Todas las páginas del diseño forman una sola publicación.":run()?"Las historias no tienen carrusel: salen todas el mismo día, una detrás de otra.":story()?"Cada página es una historia, con la frecuencia que elijas.":"Cada página es una publicación. También puedes juntar varias páginas en una para hacer carrusel."}</p>${free?`<div class="field"><label>Páginas por publicación</label>${seg("per",[1,2,3,4,5,6,7,8,9,10].map(n=>[n,n]),S.per)}</div>${S.per?"":`<p class="hint">Agrupadas a mano.</p>`}`:""}`))
 +blk("Diseño de Canva",`<div class="field"><label for="rl">Enlace del diseño</label><input class="input" id="rl" type="url" value="${esc(S.url)}" placeholder="https://www.canva.com/design/…" spellcheck="false" autocomplete="off"></div><p class="hint over" id="rle"${bad?"":" hidden"}>Ese enlace no es de un diseño de Canva.</p>
 <div class="bar">${S.conn===true?`<button type="button" class="btn btn--accent" id="ld"${S.loading||!S.url.trim()?" disabled":""}>${S.loading?"Cargando páginas…":S.design?"Volver a cargar":"Cargar páginas"}</button>`:S.conn===false?`<button type="button" class="btn btn--accent" id="cn">Conectar con Canva</button>`:""}</div>${S.conn===null?`<p class="hint">Comprobando la conexión con Canva…</p>`:S.conn==="err"?`<p class="hint over">${esc(S.cerr)}</p>`:""}
 <details class="rdy__m"${S.conn==="err"?" open":""}><summary>O sube las páginas a mano</summary><label class="rdy__drop" id="drop" for="rf"><b>Arrastra aquí las páginas del diseño</b><span class="hint">En Canva: Compartir → Descargar → JPG o PNG. Subidas a mano no se actualizan solas.</span></label></details><input type="file" id="rf" accept="image/*" multiple hidden>
 ${one()&&S.pages.length>MAX?`<p class="rdy__n" role="status">El diseño tiene ${S.pages.length} páginas e Instagram admite ${MAX} por carrusel. Se usan ${A.length}: pulsa una página para quitarla y otra para ponerla en su lugar.</p>`:""}
+${(()=>{const w=A.filter(p=>p.warn).length;if(!w)return"";const b=best();return `<div class="rdy__n rdy__w" role="status"><span>${w===A.length?"Tus páginas no tienen":pl(w,"página no tiene","páginas no tienen")} la proporción ${LB[fmt()]}: ${(A.find(p=>p.warn).warn).toLowerCase()} de la imagen.${b&&b!==fmt()?` Tu diseño es ${LB[b]}.`:""}</span>${b&&b!==fmt()?`<button type="button" class="btn btn--accent" data-fix="${b}">Usar ${LB[b]}</button>`:""}</div>`})()}
 ${cards?`<div class="rdy__h"><b>${A.length} de ${S.pages.length} elegidas</b><button type="button" class="btn btn--sm" data-clr>Vaciar</button></div><div class="rdy__g">${cards}</div>`:""}
-${tpl?"":`<label class="pubsw${S.sync?" is-on":""}"><input type="checkbox" id="rs"${S.sync?" checked":""}${canSync()?"":" disabled"}><i></i><span>Actualizar desde el mismo diseño<small>${canSync()?S.sync?`Revisa el diseño cada ${S.every} h`:"Desactivado":S.design?"Las páginas no tienen la proporción elegida":"Carga antes las páginas desde el enlace"}</small></span></label>${S.sync&&canSync()?`<div class="field"><label>Revisar cada</label>${seg("ev",EVERY,S.every)}</div>`:""}`}`)
+${tpl?"":`<label class="pubsw${S.sync&&canSync()?" is-on":""}"><input type="checkbox" id="rs"${S.sync&&canSync()?" checked":""}${canSync()?"":" disabled"}><i></i><span>Actualizar desde el mismo diseño<small>${canSync()?S.sync?`Revisa el diseño cada ${S.every} h`:"Desactivado":S.design?"Antes corrige la proporción de las páginas":"Carga antes las páginas desde el enlace"}</small></span></label>${S.sync&&canSync()?`<div class="field"><label>Revisar cada</label>${seg("ev",EVERY,S.every)}</div>`:""}`}`)
 +(tpl||one()?"":blk("Orden de salida",`${seg("ord",[["first","La página 1 sale primero"],["last","La página 1 sale la última"]],S.order)}<p class="hint">${S.order==="last"?"Empieza por la última página del diseño. Lo nuevo que pongas arriba queda al final de la cola.":"Empieza por la página 1 del diseño."}</p>`))
 +(tpl?"":blk("Frecuencia y horario",(one()?dt:run()?`<div class="field"><label>Minutos entre historias</label>${seg("gap",[5,10,15,30,60].map(n=>[n,n]),S.sched.minutes)}</div>${dt}`:schedBody(S.sched))+(past?`<p class="hint over">La primera fecha ya ha pasado.</p>`:"")+(run()&&ds.length>1&&day(ds[0])!==day(ds[ds.length-1])?`<p class="hint over">Las últimas pasan al día siguiente. Empieza antes o reduce los minutos.</p>`:"")))
 +blk("Tipo y categoría",`<div class="row2"><div class="field"><label for="rt">Tipo</label><select class="select" id="rt">${opts(store.types,S.typeId)}</select></div><div class="field"><label for="rc">Categoría</label><select class="select" id="rc">${opts(store.cats,S.catId)}</select></div></div>${tpl?`<p class="hint">Cada página queda de fondo y el Studio pone encima el producto y los textos.</p>`:""}`)
@@ -116,7 +120,7 @@ ${tpl?"":`<label class="pubsw${S.sync?" is-on":""}"><input type="checkbox" id="r
     try{const d=await canva.load(S.url.trim());if(!d.pages.length)throw new Error("Ese diseño no tiene páginas");
       const same=S.design&&S.design.id===d.design,old=new Map(same?S.pages.map(p=>[p.id,p]):[]);
       S.design={id:d.design,updated_at:d.updated_at};if(!S.name)S.name=d.title;
-      S.pages=d.pages.map(p=>({id:p.id,src:p.page,name:"",w:p.w||4,h:p.h||5,thumb:p.thumb,warn:"",on:old.get(p.id)?.on??(!same||!one()),join:old.get(p.id)?.join||false,cap:old.get(p.id)?.cap||""}));cap();chk();S.sync=!tpl&&canSync()&&(!same||S.sync)}
+      S.pages=d.pages.map(p=>({id:p.id,src:p.page,name:"",w:p.w||4,h:p.h||5,thumb:p.thumb,warn:"",on:old.get(p.id)?.on??(!same||!one()),join:old.get(p.id)?.join||false,cap:old.get(p.id)?.cap||""}));cap();same?chk():auto();S.sync=!tpl&&canSync()&&(!same||S.sync)}
     catch(e){toast(e.message,{kind:"err"})}
     S.loading=false;render();
   }
@@ -130,17 +134,19 @@ ${tpl?"":`<label class="pubsw${S.sync?" is-on":""}"><input type="checkbox" id="r
   async function addFiles(list){
     const fs=[...list].filter(x=>/^image\//.test(x.type)||/\.(png|jpe?g|webp)$/i.test(x.name));if(!fs.length)return toast("Elige imágenes PNG o JPG",{kind:"err"});
     fs.sort((a,b)=>a.name.localeCompare(b.name,"es",{numeric:true,sensitivity:"base"}));
+    const was=S.design?0:S.pages.length;
     for(const file of fs){
       try{const bmp=await bitmap(file),t=document.createElement("canvas");t.width=240;t.height=Math.round(240*bmp.height/bmp.width);t.getContext("2d").drawImage(bmp,0,0,t.width,t.height);const w=bmp.width,h=bmp.height;bmp.close();
         if(S.design){S.design=null;S.pages=[];S.sync=false}S.pages.push({file,name:file.name,w,h,thumb:t.toDataURL("image/jpeg",.7),warn:"",on:true,join:false,cap:""})}
       catch{toast("No se pudo leer «"+file.name+"»",{kind:"err"})}
     }
-    cap();chk();render();
+    cap();was?chk():auto();render();
   }
   const fix=()=>{if(!S.per)return;const st=new Set(natural().map(g=>g[0]));S.pages.forEach(p=>p.join=p.on&&!st.has(p));S.per=0};
   B.addEventListener("click",e=>{
     const t=e.target.closest("button");if(!t||S.busy)return;const D=t.dataset;
     if(D.kind){S.kind=D.kind;cap();chk()}
+    else if(D.fix){if(D.fix==="story-9x16")S.kind="story";else{S.kind="post";S.ratio=D.fix}cap();chk();if(!tpl&&canSync())S.sync=true}
     else if(D.fmt){S.ratio=D.fmt;chk()}
     else if(D.how){if(D.how!==S.how){const was=one();S.how=D.how;S.order=D.how==="carousel"?"first":"last";if(was)S.pages.forEach(p=>p.on=true)}cap()}
     else if(D.ord)S.order=D.ord;
