@@ -1,9 +1,9 @@
-import {store} from "../app/store.js?v=20261201q";
-import {FORMATS,fmtById} from "../app/formats.js?v=20261201q";
-import {I} from "../app/icons.js?v=20261201q";
-import {esc,toast,modal,openMenu} from "../app/ui.js?v=20261201q";
-import {db} from "../app/db.js?v=20261201q";
-import {buildSkeleton,buildBlank} from "../studio/skeleton.js?v=20261201q";
+import {store} from "../app/store.js?v=20261228d";
+import {FORMATS,fmtById} from "../app/formats.js?v=20261228d";
+import {I} from "../app/icons.js?v=20261228d";
+import {esc,toast,modal,openMenu} from "../app/ui.js?v=20261228d";
+import {db} from "../app/db.js?v=20261228d";
+import {buildSkeleton,buildBlank} from "../studio/skeleton.js?v=20261228d";
 export function mountTemplates(root){
   const S={ty:"",ca:"",fm:""};
   const opt=(arr,sel,all)=>`<option value="">${all}</option>`+arr.map(x=>`<option value="${x.id}"${x.id===sel?" selected":""}>${esc(x.name)}</option>`).join("");
@@ -38,7 +38,7 @@ ${t?`<p class="hint">Formato: ${esc(fmtById(t.format).label)} (no se puede cambi
   root.addEventListener("change",e=>{const m={"f-ty":"ty","f-ca":"ca","f-fm":"fm"}[e.target.id];if(m){S[m]=e.target.value;render()}});
   root.addEventListener("click",e=>{
     const t=e.target;
-    if(t.closest("[data-new]")){classify(null,"Nueva plantilla");return}
+    const nw=t.closest("[data-new]");if(nw){openMenu(nw,[{label:"En blanco",icon:"plus",run:()=>classify(null,"Nueva plantilla")},{label:"Desde un diseño de Canva",icon:"image",run:()=>location.hash="#/plantillas/canva"}]);return}
     const el=t.closest(".tcard");if(!el)return;const tp=store.tpl(el.dataset.id);if(!tp)return;
     if(t.closest("[data-edit]")){location.hash=`#/plantilla/${tp.id}`;return}
     if(t.closest("[data-prev]")){const f=fmtById(tp.format);modal(tp.name,`<div class="prev"><img src="${esc(tp.thumb_url||"")}" alt="Vista previa" style="aspect-ratio:${f.w}/${f.h}"></div>`,{ok:"Editar",onOk:()=>{location.hash=`#/plantilla/${tp.id}`}});return}
