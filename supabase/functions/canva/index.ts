@@ -126,9 +126,11 @@ async function syncOne(c){
   await rest(`campaigns?id=eq.${c.id}`,{method:"PATCH",body:JSON.stringify({config:{...cur,canva:{...cur.canva,known:[...new Set([...(k.known||[]),...D.pages.map(p=>p.id)])],updated_at:d.updated_at,synced_at:new Date().toISOString(),last:`${groups.length} nuevas · ${upd} actualizadas · ${gone} retiradas`}}})});
   return `${groups.length} nuevas, ${upd} actualizadas, ${gone} retiradas`;
 }
+const due=k=>!k.checked_at||Date.now()-new Date(k.checked_at)>=Math.max(1,+k.every||12)*36e5-6e4;
+async function checked(id){const c=(await rest(`campaigns?id=eq.${id}&select=config`))[0].config;await rest(`campaigns?id=eq.${id}`,{method:"PATCH",body:JSON.stringify({config:{...c,canva:{...c.canva,checked_at:new Date().toISOString()}}})})}
 async function sync(only){
-  const cs=(await rest("campaigns?status=eq.running&config->>kind=eq.ready&select=*")).filter(c=>c.config?.canva?.sync&&DID.test(c.config.canva.design||"")&&(!only||c.id===only)),out={};let err=null;
-  for(const c of cs)try{out[c.id]=await syncOne(c)}catch(e){out[c.id]="Error: "+e.message;err=e.message}
+  const cs=(await rest("campaigns?status=in.(running,paused)&config->>kind=eq.ready&select=*")).filter(c=>(only||c.status==="running")&&(only||c.config?.canva?.sync)&&DID.test(c.config?.canva?.design||"")&&(only?c.id===only:due(c.config.canva))),out={};let err=null;
+  for(const c of cs)try{out[c.id]=await syncOne(c);await checked(c.id)}catch(e){out[c.id]="Error: "+e.message;err=e.message}
   await put({last_sync:new Date().toISOString(),last_error:err});return out;
 }
 async function owner(req){
