@@ -1,13 +1,14 @@
-import {db} from "../app/db.js?v=20261201q";
-import {store} from "../app/store.js?v=20261201q";
-import {lightbox} from "../app/lightbox.js?v=20261201q";
-import {I} from "../app/icons.js?v=20261201q";
-import {esc,toast,modal} from "../app/ui.js?v=20261201q";
-import {fmtById} from "../app/formats.js?v=20261201q";
-import {STAGES} from "../studio/pipeline.js?v=20261201q";
-import {schedBody,schedClick,schedChange} from "./schedUi.js?v=20261201q";
-import {fmtMadrid,scheduleDates,parseList} from "../studio/schedule.js?v=20261201q";
-import {loadUploads,ago,daysSince,REPEAT_DAYS} from "../studio/history.js?v=20261201q";
+import {db} from "../app/db.js?v=20261228d";
+import {store} from "../app/store.js?v=20261228d";
+import {lightbox} from "../app/lightbox.js?v=20261228d";
+import {I} from "../app/icons.js?v=20261228d";
+import {esc,toast,modal} from "../app/ui.js?v=20261228d";
+import {fmtById} from "../app/formats.js?v=20261228d";
+import {STAGES} from "../studio/pipeline.js?v=20261228d";
+import {CONFIG} from "../app/config.js?v=20261228d";
+import {schedBody,schedClick,schedChange} from "./schedUi.js?v=20261228d";
+import {fmtMadrid,scheduleDates,parseList} from "../studio/schedule.js?v=20261228d";
+import {loadUploads,ago,daysSince,REPEAT_DAYS} from "../studio/history.js?v=20261228d";
 const STG={pending:0,downloading:.15,removing_bg:.4,analyzing:.6,background:.7,composing:.82,saving:.95,scheduled:1,error:1,cancelled:1},STN={downloading:"descargando fotos",removing_bg:"quitando fondos",analyzing:"analizando colores",background:"generando fondo",composing:"componiendo",saving:"guardando"};
 let drainBusy=false;
 const IGD={mode:"prueba",loc:true,alt:"",collab:""};
@@ -17,7 +18,7 @@ const CST={draft:"Borrador",running:"En marcha",paused:"Pausada",cancelled:"Canc
 const q=(t,s)=>db.list(t,s);
 export function mountAutomations(root){
   root.innerHTML=`<div class="auto"><h1 class="auto__h">Automatizaciones</h1>
-<div class="atool"><div><h2>Programación por lotes</h2><p class="hint">Pega una lista de productos y se generan y programan solas las publicaciones, aunque cierres el navegador.</p></div><a class="btn btn--accent" href="#/automatizaciones/nueva">Nueva lista</a></div>
+<div class="atool"><div><h2>Programación por lotes</h2><p class="hint">Pega una lista de productos y se generan y programan solas las publicaciones, aunque cierres el navegador. O trae un diseño ya hecho en Canva.</p></div><div class="bar"><a class="btn" href="#/automatizaciones/canva">Traer de Canva</a><a class="btn btn--accent" href="#/automatizaciones/nueva">Nueva lista</a></div></div>
 <div id="list" class="clist"><p class="hint">Cargando…</p></div>
 <section class="hist"><div class="hist__h"><div><h2>Productos subidos <span id="hcount" class="hint"></span></h2><p class="hint">Se conservan aunque borres las automatizaciones. Al crear una lista se avisa de los repetidos subidos hace ${REPEAT_DAYS} días o menos.</p></div><input class="input" id="hq" type="search" placeholder="Buscar producto…" aria-label="Buscar producto"></div><div id="hlist" class="hlist"><p class="hint">Cargando…</p></div></section></div>`;
   let alive=true,HH=[],CN={},CP={};const GK="studio.hgroups.v1";let shut=new Set((()=>{try{return JSON.parse(localStorage.getItem(GK))||[]}catch{return[]}})());
@@ -57,7 +58,7 @@ export function mountAutomations(root){
   return ()=>{alive=false;clearInterval(t);clearInterval(th)};
 }
 export function mountCampaign(root,id){
-  let alive=true,C=null,items=[],posts=[];
+  let alive=true,C=null,items=[],posts=[];const RDY=()=>!!(C&&C.config&&C.config.kind==="ready");
   root.innerHTML=`<div class="auto" id="p"><p class="hint">Cargando…</p></div>`;
   const P=root.querySelector("#p");
   async function load(){
@@ -139,14 +140,14 @@ export function mountCampaign(root,id){
     const banner=remaining===0&&items.length&&active&&C.status!=="cancelled"?`<div class="banner banner--red"><b>LISTA AGOTADA</b><span>No quedan publicaciones por publicar. Añade más productos para continuar.</span></div>`:(C.status==="done"&&!err.length?`<div class="banner banner--ok"><b>COMPLETADA</b><span>Todas las publicaciones están programadas.</span><button class="btn btn--sm" data-a="ics">Añadir al calendario (aviso 5 min antes)</button></div>`:"");
     const errs=err.length?`<div class="banner banner--warn"><b>${err.length} incidencia${err.length>1?"s":""}</b><span>${[...new Set(err.map(e=>e.error||"Error"))].map(esc).join(" · ")}</span></div>`:"";
     const U=upcoming(),nT=items.filter(i=>i.status!=="cancelled").length,sts=items.map(i=>({i,st:i.status==="scheduled"?pstate(i,psOf(i)):null}));
-    const btns=[U&&C.status!=="cancelled"?`<button class="btn btn--accent" data-a="pubnow" title="Publicar ahora la siguiente publicación">Publicar ahora</button>`:"",C.status!=="cancelled"?`<button class="btn" data-a="edit">Editar automatización</button>`:"",C.status==="draft"?`<button class="btn btn--accent" data-a="start">Iniciar</button>`:"",C.status==="running"?`<button class="btn" data-a="pause">Pausar</button>`:"",C.status==="running"&&(pend.length||work.length)?`<button class="btn btn--accent" data-a="now"${drainBusy?" disabled":""}>${drainBusy?"Procesando aquí…":"Procesar ahora"}</button>`:"",C.status==="paused"?`<button class="btn btn--accent" data-a="resume">Reanudar</button>`:"",err.length&&C.status!=="cancelled"?`<button class="btn" data-a="retry">Reintentar errores</button>`:"",sch.length?`<button class="btn" data-a="ics" title="Descarga un .ics con aviso 5 min antes de cada publicación">Añadir al calendario</button>`:"",C.status!=="cancelled"&&sch.length?`<button class="btn" data-a="regen">Regenerar imágenes</button>`:"",C.status!=="cancelled"?`<button class="btn" data-a="add">Añadir productos</button>`:"",!["cancelled","done"].includes(C.status)?`<button class="btn btn--ghost" data-a="cancel">Cancelar</button>`:""].join("");
+    const btns=[U&&C.status!=="cancelled"?`<button class="btn btn--accent" data-a="pubnow" title="Publica ahora la siguiente: ${esc(U.i.name)}">Publicar ahora · ${esc(U.i.name.length>22?U.i.name.slice(0,21)+"…":U.i.name)}</button>`:"",C.status!=="cancelled"?`<button class="btn" data-a="edit">Editar automatización</button>`:"",C.status==="draft"?`<button class="btn btn--accent" data-a="start">Iniciar</button>`:"",C.status==="running"?`<button class="btn" data-a="pause">Pausar</button>`:"",C.status==="running"&&!RDY()&&(pend.length||work.length)?`<button class="btn btn--accent" data-a="now"${drainBusy?" disabled":""}>${drainBusy?"Procesando aquí…":"Procesar ahora"}</button>`:"",C.status==="paused"?`<button class="btn btn--accent" data-a="resume">Reanudar</button>`:"",err.length&&C.status!=="cancelled"?`<button class="btn" data-a="retry">Reintentar errores</button>`:"",sch.length?`<button class="btn" data-a="ics" title="Descarga un .ics con aviso 5 min antes de cada publicación">Añadir al calendario</button>`:"",C.status!=="cancelled"&&sch.length&&!RDY()?`<button class="btn" data-a="regen">Regenerar imágenes</button>`:"",C.status!=="cancelled"&&!RDY()?`<button class="btn" data-a="add">Añadir productos</button>`:"",!["cancelled","done"].includes(C.status)?`<button class="btn btn--ghost" data-a="cancel">Cancelar</button>`:""].join("");
     const nPub=sts.filter(x=>x.st&&x.st[0]==="published").length,nQ=sts.filter(x=>x.st&&["queued","next","waiting","publishing","late"].includes(x.st[0])).length,nPrep=sts.filter(x=>x.st&&["prepared","tested"].includes(x.st[0])).length,nErr=sts.filter(x=>(x.st&&x.st[0]==="error")||x.i.status==="error").length,nGen=pend.length+work.length;
     const w=n=>nT?(n/nT*100).toFixed(1)+"%":"0%",lastPub=posts.map(p=>mOf(p).published_at).filter(Boolean).sort().pop();
     const uWhen=U?whenOf(U.i,U.ps):null,uPub=U&&U.ps.some(p=>gOf(p).mode==="publicar");
     const sw=`<label class="pubsw${swOn()?" is-on":""}" title="Activa o desactiva la publicación automática de toda la lista"><input type="checkbox" data-a="swpub"${swOn()?" checked":""}><i></i><span>Publicar<small>${swOn()?"Activo":"Desactivado"}</small></span></label>`;
     const tile=(k,v,c="")=>`<div class="tile ${c}"><b>${v}</b><span>${k}</span></div>`;
     P.innerHTML=`<a class="btn btn--sm auto__back" href="#/automatizaciones">${I["arrow-left"]}<span>Automatizaciones</span></a>
-<div class="phead"><div><h1 class="auto__h">${esc(C.name)}</h1><span class="cst cst--${C.status}">${CST[C.status]}</span> <span class="hint">${esc(store.typeName(C.type_id))} · ${esc(store.catName(C.category_id))} · ${(C.formats||[]).map(f=>fmtById(f).short).join(", ")} · ${n} img/publicación</span></div><div class="bar">${sw}${btns}</div></div>
+<div class="phead"><div><h1 class="auto__h">${esc(C.name)}</h1><span class="cst cst--${C.status}">${CST[C.status]}</span> <span class="hint">${esc(store.typeName(C.type_id))} · ${esc(store.catName(C.category_id))} · ${(C.formats||[]).map(f=>fmtById(f).short).join(", ")} · ${n} img/publicación</span></div><div class="bar">${sw}${CONFIG.CANVA_SYNC&&RDY()&&C.config.canva&&C.config.canva.design?`<label class="pubsw${C.config.canva.sync?" is-on":""}" title="Si está activo, los cambios del diseño de Canva se aplican a lo que aún no se ha publicado"><input type="checkbox" data-a="swsync"${C.config.canva.sync?" checked":""}><i></i><span>Actualizar de Canva<small>${C.config.canva.sync?"Activo":"Desactivado"}</small></span></label>`:""}${btns}</div></div>
 ${banner}${errs}
 <div class="dash"><div class="cdc"><span class="cdc__l">Próxima publicación</span><b class="cdc__t" data-cd="${uWhen||""}">${uWhen?cdTxt(new Date(uWhen)-Date.now()):"—"}</b><span class="cdc__s">${U?`${esc(U.i.name)} · ${fmtMadrid(uWhen)}${uPub?"":" · <i class='over'>modo Prueba: no se publicará</i>"}`:"No quedan publicaciones por salir"}</span></div>
 <div class="pbx"><div class="pbx__h"><b>Publicadas ${nPub}/${nT}</b><span>${lastPub?`Última: ${fmtMadrid(lastPub)}`:"Aún no se ha publicado ninguna"}</span></div>
@@ -155,7 +156,7 @@ ${banner}${errs}
 <div class="tiles tiles--c">${tile("Productos",items.length)}${tile("Publicaciones",items.length*nF)}${tile("Imágenes",items.length*nF*n)}${tile("Generadas",sch.length*nF*n,"ok")}${tile("Pendientes",pend.length+work.length)}${tile("Errores",err.length,err.length?"bad":"")}${tile("Quedan",remaining,remaining?"":"bad")}</div>${qline}
 <p class="hint">Inicio: ${fmtMadrid(C.started_at)} · Se procesa en la nube (GitHub Actions) y sigue aunque cierres el navegador; este panel se actualiza solo.</p>
 <div class="irows">${items.map((i,k)=>{const ps=posts.filter(p=>p.item_id===i.id),w=(i.product&&i.product.warnings)||[],st=i.status==="scheduled"?pstate(i,ps):null,pe=ps.find(p=>p.status==="error"&&p.error_msg);
-  return `<div class="irw"><div class="irow" data-row="${k}"><span class="irow__n" draggable="true" data-drag="${k}" title="Arrastra para reordenar">${k+1}</span><span class="irow__t" ${ps[0]?`data-z="${i.id}"`:""}>${ps[0]&&ps[0].thumb_url?`<img src="${esc(ps[0].thumb_url)}" alt="">`:""}</span><div class="irow__m" data-igt="${i.id}" title="Datos de publicación"><b>${openIg.has(i.id)?"▾":"▸"} ${esc(i.name)}${ps[0]&&ps[0].caption?"":""}</b><small>${esc(i.subtitle||"")}${w.length?` <i class="over">⚠ ${esc(w.join(" · "))}</i>`:""}${i.error?` <i class="over">${esc(i.error)}</i>`:""}${pe?` <i class="over">${esc(pe.error_msg)}</i>`:""}</small></div><span class="irow__d">${fmtMadrid(whenOf(i,ps))}</span><span class="stc stc--${st?st[0]:i.status}${WORK.includes(i.status)?(quiet(i)?" is-quiet":" is-work"):""}">${quiet(i)?`Reintentando en ${Math.max(1,Math.ceil((STALE-beat(i))/6e4))} min`:(st?st[1]:(STAGES[i.status]||i.status))}${i.attempts>1&&i.status!=="scheduled"?` (${i.attempts})`:""}</span><span class="irow__a"><button class="btn btn--sm" data-mv="${k}:-1" title="Subir"${k?"":" disabled"}>↑</button><button class="btn btn--sm" data-mv="${k}:1" title="Bajar"${k<items.length-1?"":" disabled"}>↓</button><span class="irow__s">${i.status==="error"&&C.status!=="cancelled"?`<button class="btn btn--sm" data-r="${i.id}">Reintentar</button>`:ps[0]?`<a class="btn btn--sm" href="#/editor/${ps[0].id}/au-${C.id}">Abrir en editor</a>`:""}</span><span class="irow__s">${WORK.includes(i.status)?"":`<button class="btn btn--sm btn--danger" data-del="${i.id}" title="Eliminar este producto de la lista">Eliminar</button>`}</span></span></div>${igPanel(i,ps)}</div>`}).join("")}</div>`;
+  return `<div class="irw"><div class="irow" data-row="${k}"><span class="irow__n" draggable="true" data-drag="${k}" title="Arrastra para reordenar">${k+1}</span><span class="irow__t" ${ps[0]?`data-z="${i.id}"`:""}>${ps[0]&&ps[0].thumb_url?`<img src="${esc(ps[0].thumb_url)}" alt="">`:""}</span><div class="irow__m" data-igt="${i.id}" title="Datos de publicación"><b>${openIg.has(i.id)?"▾":"▸"} ${esc(i.name)}${ps[0]&&ps[0].caption?"":""}</b><small>${esc(i.subtitle||"")}${w.length?` <i class="over">⚠ ${esc(w.join(" · "))}</i>`:""}${i.error?` <i class="over">${esc(i.error)}</i>`:""}${pe?` <i class="over">${esc(pe.error_msg)}</i>`:""}</small></div><span class="irow__d">${fmtMadrid(whenOf(i,ps))}</span><span class="stc stc--${st?st[0]:i.status}${WORK.includes(i.status)?(quiet(i)?" is-quiet":" is-work"):""}">${quiet(i)?`Reintentando en ${Math.max(1,Math.ceil((STALE-beat(i))/6e4))} min`:(st?st[1]:(STAGES[i.status]||i.status))}${i.attempts>1&&i.status!=="scheduled"?` (${i.attempts})`:""}</span><span class="irow__a"><button class="btn btn--sm" data-mv="${k}:-1" title="Subir"${k?"":" disabled"}>↑</button><button class="btn btn--sm" data-mv="${k}:1" title="Bajar"${k<items.length-1?"":" disabled"}>↓</button><span class="irow__s">${i.status==="error"&&C.status!=="cancelled"?`<button class="btn btn--sm" data-r="${i.id}">Reintentar</button>`:ps[0]&&!RDY()?`<a class="btn btn--sm" href="#/editor/${ps[0].id}/au-${C.id}">Abrir en editor</a>`:""}</span><span class="irow__s">${WORK.includes(i.status)?"":`<button class="btn btn--sm btn--danger" data-del="${i.id}" title="Eliminar este producto de la lista">Eliminar</button>`}</span></span></div>${igPanel(i,ps)}</div>`}).join("")}</div>`;
   }
   P.addEventListener("click",async e=>{
     const tg=e.target.closest("[data-igt]");if(tg){const k=tg.dataset.igt;openIg.has(k)?openIg.delete(k):openIg.add(k);paint();return}
@@ -191,7 +192,7 @@ ${banner}${errs}
       if(ig.mode==="publicar"&&p.status==="review")patch.status="scheduled";
       Object.assign(p,patch);return db.update("posts",p.id,patch)}));}catch(er){toast(er.message,{kind:"err"})}
   };
-  P.addEventListener("change",async e=>{const t=e.target;if(!t.dataset||t.dataset.a!=="swpub")return;
+  P.addEventListener("change",async e=>{const t=e.target;if(t.dataset&&t.dataset.a==="swsync"){try{const cv={...C.config.canva,sync:t.checked},cfg={...C.config,canva:cv};await db.update("campaigns",id,{config:cfg});C={...C,config:cfg};toast(t.checked?"Se actualizará desde el mismo diseño de Canva":"Imágenes congeladas")}catch(er){toast(er.message,{kind:"err"})}paint();return}if(!t.dataset||t.dataset.a!=="swpub")return;
     const on=t.checked,miss=posts.filter(p=>p.status!=="published"&&p.format!=="story-9x16"&&!(p.caption||"").trim()).length;
     const go=async()=>{try{await setAll(on?"publicar":"prueba");toast(on?"Publicación automática activada":"Publicación automática desactivada")}catch(er){toast(er.message,{kind:"err"})}paint()};
     if(on&&miss){t.checked=false;modal("Activar publicación",`<p>${miss} publicación${miss>1?"es":""} sin descripción darán error al llegar su hora. ¿Activar igualmente?</p>`,{ok:"Activar",onOk:go});return}
@@ -208,7 +209,7 @@ ${banner}${errs}
   function editCamp(){
     const STORY=(C.formats||[]).length>0&&(C.formats||[]).every(x=>x==="story-9x16");
     const td=new Date().toLocaleDateString("sv",{timeZone:"Europe/Madrid"}),c=C.schedule||{};
-    const S={mode:c.mode||"weekdays",days:c.days||[0,2,4],every:c.every||1,hours:c.hours||6,time:c.time||"18:00",start:c.start&&c.start>td?c.start:td};
+    const S={mode:c.mode||"weekdays",days:c.days||[0,2,4],every:c.every||1,hours:c.hours||6,minutes:c.minutes||5,time:c.time||"18:00",start:c.start&&c.start>td?c.start:td};
     const m=modal("Editar automatización",`<div class="field"><label for="en">Nombre</label><input class="input" id="en" value="${esc(C.name)}"></div>
 <h3 class="mh">Frecuencia y horario</h3><p class="hint">Se reprograman las publicaciones sin publicar a partir del primer día indicado.</p><div id="sx" class="sx">${schedBody(S)}</div>
 <h3 class="mh">Valores de publicación (todas las sin publicar)</h3>

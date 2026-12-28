@@ -1,4 +1,4 @@
-import {db,publicUrl} from "./db.js?v=20261201q";
+import {db,publicUrl} from "./db.js?v=20261228d";
 const PATH="brand/logo.png";
 let cache;
 export async function logoUrl(force){

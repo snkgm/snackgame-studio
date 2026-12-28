@@ -1,9 +1,9 @@
-import {store} from "../app/store.js?v=20261201q";
-import {FORMATS} from "../app/formats.js?v=20261201q";
-import {esc,toast,modal} from "../app/ui.js?v=20261201q";
-import {fromInput} from "../app/dates.js?v=20261201q";
-import {productSearchHtml,bindProductSearch} from "../studio/productSearch.js?v=20261201q";
-import {createVariants} from "../studio/create.js?v=20261201q";
+import {store} from "../app/store.js?v=20261228d";
+import {FORMATS} from "../app/formats.js?v=20261228d";
+import {esc,toast,modal} from "../app/ui.js?v=20261228d";
+import {fromInput} from "../app/dates.js?v=20261228d";
+import {productSearchHtml,bindProductSearch} from "../studio/productSearch.js?v=20261228d";
+import {createVariants} from "../studio/create.js?v=20261228d";
 export function openWizard(dayKey){
   const dt=dayKey?`${dayKey}T12:00`:"";
   const opts=(arr)=>`<option value="">—</option>`+arr.map(t=>`<option value="${t.id}">${esc(t.name)}</option>`).join("");

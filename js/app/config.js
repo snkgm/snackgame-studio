@@ -4,5 +4,6 @@ export const CONFIG={
   SHOP_URL:"https://snackgame.es",
   STUDIO_KEY_ENABLED:false,
   AUTH_REQUIRED:true,
+  CANVA_SYNC:true,
   TURNSTILE_SITEKEY:""
 };
