@@ -143,3 +143,21 @@
 .hgrp__l{display:flex;flex-direction:column;gap:var(--sp-2)}
 @media(max-width:800px){.hgrp__h{grid-template-columns:24px minmax(0,1fr) auto}.hgrp__h .hint{display:none}}
 .ig--story{grid-template-columns:minmax(0,1fr);max-width:480px}
+
+.rdy__drop{display:grid;place-items:center;gap:var(--sp-1);min-height:96px;padding:var(--sp-3);border:var(--bw-strong) dashed var(--c-line);border-radius:var(--r-md);color:var(--c-muted);text-align:center;cursor:pointer}
+.rdy__drop b{color:var(--c-text)}.rdy__drop:hover,.rdy__drop.is-over{border-color:var(--c-accent)}
+.rdy__g{display:grid;grid-template-columns:repeat(auto-fill,minmax(128px,1fr));gap:var(--sp-2)}
+.rdy__c{display:flex;flex-direction:column;gap:var(--sp-1);min-width:0;padding:var(--sp-1);background:var(--c-bg);border:var(--bw) solid var(--c-line);border-radius:var(--r-sm)}
+.rdy__c img{display:block;width:100%;aspect-ratio:var(--ar,4/5);object-fit:cover;border-radius:6px}
+.rdy__c small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:var(--fs-12);line-height:var(--lh-12)}
+.rdy__a{display:flex;gap:var(--sp-1)}.rdy__a .btn{flex:1;justify-content:center}
+
+.rdy__c:not(.is-on)>small,.rdy__c:not(.is-on) img{opacity:.4}.rdy__c.is-on{border-color:var(--c-accent)}
+.rdy__p{position:relative;display:block;width:100%;padding:0;background:none;border:0;border-radius:6px;cursor:pointer}
+.rdy__p i{position:absolute;top:8px;right:8px;display:grid;place-items:center;width:24px;height:24px;border-radius:50%;background:var(--c-bg);border:var(--bw) solid var(--c-line)}
+.rdy__c.is-on .rdy__p i{background:var(--c-accent);border-color:var(--c-accent);color:var(--c-accent-ink)}.rdy__p .ico{width:16px;height:16px}
+.rdy__c>.btn{justify-content:center;width:100%;padding:0}.rdy__a{margin-top:auto}
+.rdy__h{display:flex;align-items:center;justify-content:space-between;gap:var(--sp-2)}
+.rdy__n{margin:0;padding:var(--sp-2);border:var(--bw) solid var(--c-accent);border-radius:var(--r-sm)}
+.blk .seg{flex-wrap:wrap;max-width:100%}.blk .pubsw{align-self:flex-start}.blk .row2{align-items:end}
+.rdy__m summary{cursor:pointer;color:var(--c-muted);font-size:var(--fs-12);line-height:24px}.rdy__m[open] summary{margin-bottom:var(--sp-1)}
