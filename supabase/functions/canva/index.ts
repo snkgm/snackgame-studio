@@ -98,7 +98,12 @@ async function syncOne(c){
     if(p){let ids=plan.get(p.id);const add=fresh.slice(0,Math.max(0,10-ids.length));ids=[...ids,...add.map(x=>x.id)];if(add.length)ids.sort((a,b)=>by.get(a).page-by.get(b).page);plan.set(p.id,ids);}
     fresh=[];
   }
-  const per=fmt==="story-9x16"?1:Math.min(10,Math.max(1,k.per||1)),groups=[];for(let i=0;i<fresh.length;i+=per)groups.push(fresh.slice(i,i+per).map(p=>p.id));if(k.order==="last")groups.reverse();
+  const per=fmt==="story-9x16"?1:Math.min(10,Math.max(1,k.per||1)),groups=[],seq=(k.order==="last"?[...fresh].reverse():[...fresh]).map(p=>p.id),srt=a=>a.sort((x,y)=>by.get(x).page-by.get(y).page);
+  // Con varias páginas por publicación, lo nuevo completa antes la última de la cola si le faltan páginas.
+  const tail=!single&&per>1&&seq.length?[...live].reverse().find(p=>plan.get(p.id).length):null;
+  if(tail&&tail.id===live[live.length-1].id){const ids=plan.get(tail.id);if(ids.length<per)plan.set(tail.id,srt([...ids,...seq.splice(0,per-ids.length)]))}
+  while(seq.length)groups.push(srt(seq.splice(0,per)));
+  const label=a=>a.length>1?`Carrusel · páginas ${a.map(i=>by.get(i).page).join(", ")}`:`Página ${by.get(a[0]).page}`,isAuto=t=>/^(Carrusel · páginas [\d, ]+|Carrusel nuevo · \d+ páginas|Página \d+|Página nueva · \w+)$/.test(t||"");
   const need=[...new Set([...[...plan.values()].flat(),...groups.flat()])],img=new Map();
   if(need.length){
     const pg=need.map(i=>by.get(i).page).sort((a,b)=>a-b),big=await exportPages(k.design,pg,f[0]),sm=await exportPages(k.design,pg,360);
@@ -110,14 +115,16 @@ async function syncOne(c){
     const ids=plan.get(p.id),flt=`posts?id=eq.${p.id}&status=in.(scheduled,review)&updated_at=not.is.null`;
     if(!ids.length){await rest(flt,{method:"PATCH",body:JSON.stringify({status:"cancelled"})});await rest(`campaign_items?id=eq.${p.item_id}`,{method:"PATCH",body:JSON.stringify({status:"cancelled"})});gone++;continue}
     const finals=ids.map(i=>img.get(i).url);if(JSON.stringify(finals)===JSON.stringify(p.assets.finals))continue;
+    const ren=isAuto(p.title)&&ids.length!==p.assets.meta.pageIds.length;
     const nm=(await rest(`posts?id=eq.${p.id}&select=status,assets`))[0];if(!nm||!["scheduled","review"].includes(nm.status)||nm.assets?.meta?.publishing_at||nm.assets?.meta?.published)continue;
-    await rest(flt,{method:"PATCH",body:JSON.stringify({thumb_url:img.get(ids[0]).th,assets:{...nm.assets,finals,order:ids.map((_,i)=>i+1),meta:{...nm.assets.meta,pageIds:ids,pages:ids.map(i=>by.get(i).page)}}})});upd++;
+    await rest(flt,{method:"PATCH",body:JSON.stringify({thumb_url:img.get(ids[0]).th,assets:{...nm.assets,finals,order:ids.map((_,i)=>i+1),meta:{...nm.assets.meta,pageIds:ids,pages:ids.map(i=>by.get(i).page)}},...(ren?{title:label(ids).slice(0,60)}:{})})});
+    if(ren)await rest(`campaign_items?id=eq.${p.item_id}`,{method:"PATCH",body:JSON.stringify({name:label(ids).slice(0,60),subtitle:ids.length>1?`${ids.length} imágenes`:""})});upd++;
   }
   if(groups.length){
     const last=Math.max(0,...posts.filter(p=>p.status!=="cancelled"&&p.scheduled_at).map(p=>+new Date(p.scheduled_at))),ds=nextSlots(c.schedule,groups.length,last),pos=Math.max(0,...items.map(i=>i.pos));
     const ref=[...posts].reverse().find(p=>p.assets?.ig&&p.status!=="cancelled"),story=fmt==="story-9x16",cap=story?"":(k.caption||""),ig={mode:"prueba",loc:true,alt:"",collab:"",...(ref?.assets.ig||{})};ig.alt="";if(ig.mode==="publicar"&&!story&&!cap)ig.mode="prueba";
     const I=[],P=[];
-    groups.forEach((g,n)=>{const iid=crypto.randomUUID(),pid=crypto.randomUUID(),at=new Date(ds[n]).toISOString(),nm=g.length>1?`Carrusel nuevo · ${g.length} páginas`:`Página nueva · ${g[0].slice(-4)}`;
+    groups.forEach((g,n)=>{const iid=crypto.randomUUID(),pid=crypto.randomUUID(),at=new Date(ds[n]).toISOString(),nm=label(g).slice(0,60);
       I.push({id:iid,campaign_id:c.id,pos:pos+n+1,name:nm,url:"",subtitle:g.length>1?`${g.length} imágenes`:"",status:"scheduled",scheduled_at:at,post_ids:[pid]});
       P.push({id:pid,title:nm,status:"scheduled",scheduled_at:at,type_id:c.type_id,category_id:c.category_id,format:fmt,data:{},thumb_url:img.get(g[0]).th,campaign_id:c.id,item_id:iid,caption:cap,assets:{finals:g.map(i=>img.get(i).url),order:g.map((_,i)=>i+1),meta:{prepared:true,published:false,ready:true,pageIds:g,pages:g.map(i=>by.get(i).page)},ig}})});
     await rest("campaign_items",{method:"POST",body:JSON.stringify(I)});await rest("posts",{method:"POST",body:JSON.stringify(P)});
