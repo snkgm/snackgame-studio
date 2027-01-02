@@ -29,11 +29,22 @@ export function mountCenter(root){
     return `${MONTHS[S.cur.getMonth()]} ${S.cur.getFullYear()}`;
   };
   const chip=p=>`<div class="chip" draggable="true" data-id="${p.id}" data-s="${p.status}" title="${esc(p.title)} · ${STATUS[p.status].label}"><span class="chip__thumb">${thumbHtml(p)}</span><span class="dot" data-s="${p.status}"></span>${p.scheduled_at?`<span class="chip__time">${time(p.scheduled_at)}</span>`:""}<span class="chip__title">${esc(p.title)}</span><button class="chip__more" data-more aria-label="Acciones">${I.ellipsis}</button></div>`;
+  const pic=p=>{const l=esc(`${time(p.scheduled_at)} · ${p.title} · ${STATUS[p.status].label}`);return `<div class="pic" role="button" tabindex="0" draggable="true" data-id="${p.id}" data-s="${p.status}" title="${l}" aria-label="${l}">${thumbHtml(p)}<span class="dot" data-s="${p.status}"></span></div>`};
+  function fit(){
+    root.querySelectorAll(".day__pics").forEach(b=>{
+      const ps=[...b.querySelectorAll(".pic")];b.querySelector(".pic__n")?.remove();ps.forEach(x=>x.hidden=false);
+      if(ps.length<2)return;
+      const w=ps[0].offsetWidth,n=Math.max(1,Math.floor((b.clientWidth+4)/(w+4)));if(ps.length<=n)return;
+      ps.slice(n).forEach(x=>x.hidden=true);
+      const r=ps.length-n+1,l=ps[n-1],m=document.createElement("button");m.type="button";m.className="pic__n"+(n===1?" pic__n--1":"");m.dataset.openDay=b.closest("[data-day]").dataset.day;m.title=`Ver las ${ps.length} publicaciones del día`;m.setAttribute("aria-label",m.title);
+      l.hidden=true;m.innerHTML=`${l.querySelector("img")?.outerHTML||""}<span>${n===1?ps.length:"+"+r}</span>`;b.append(m);
+    });
+  }
   const monthHtml=list=>{
     const days=monthGrid(S.cur),map=byDay(list),today=new Date();
     return `<div class="mgrid">${DOW.map(d=>`<div class="mgrid__dow">${d}</div>`).join("")}${days.map(d=>{
       const k=ymd(d),ps=map[k]||[],out=d.getMonth()!==S.cur.getMonth();
-      return `<div class="day${out?" is-out":""}${same(d,today)?" is-today":""}" data-day="${k}"><div class="day__head"><span class="day__n">${d.getDate()}</span><button class="day__add" data-add aria-label="Nueva publicación">${I.plus}</button></div><div class="day__list">${ps.slice(0,3).map(chip).join("")}${ps.length>3?`<button class="day__more" data-open-day="${k}">+${ps.length-3} más</button>`:""}</div></div>`}).join("")}</div>`;
+      return `<div class="day${out?" is-out":""}${same(d,today)?" is-today":""}" data-day="${k}"><div class="day__head"><span class="day__n">${d.getDate()}</span><button class="day__add" data-add aria-label="Nueva publicación">${I.plus}</button></div><div class="day__pics">${ps.map(pic).join("")}</div></div>`}).join("")}</div>`;
   };
   const weekHtml=list=>{
     const days=weekDays(S.cur),map=byDay(list),today=new Date();
@@ -72,6 +83,7 @@ export function mountCenter(root){
 <div class="tray"><span class="label">Sin fecha</span>${S.view!=="list"&&undated.length?undated.map(chip).join(""):`<span class="tray__empty">${S.view==="list"?"Visibles en la lista":"Sin borradores pendientes de fecha"}</span>`}</div>
 <div class="cbody">${S.view==="month"?monthHtml(list):S.view==="week"?weekHtml(list):listHtml(list)}</div>
 </div>`;
+    fit();
   }
   function actions(p,at){
     const items=[{label:"Editar",icon:"pencil",run:()=>location.hash=`#/editor/${p.id}`},{label:"Duplicar",icon:"copy",run:async()=>{try{await store.duplicate(p.id);toast("Publicación duplicada")}catch(e){toast(e.message,{kind:"err"})}}},{label:"Fecha y hora…",icon:"calendar-clock",run:()=>schedule(p)},"-"];
@@ -122,7 +134,7 @@ export function mountCenter(root){
     if(t.closest("[data-batch]")){location.hash="#/automatizaciones/nueva";return}
     if(t.closest("[data-new]")){create();return}
     if(t.closest("[data-clear]")){S.f={status:"",type:"",cat:"",q:""};render();return}
-    const open=t.closest(".chip,.wcard,.lrow:not(.lrow--head)");if(open)location.hash=`#/editor/${open.dataset.id}`;
+    const open=t.closest(".chip,.pic,.wcard,.lrow:not(.lrow--head)");if(open)location.hash=`#/editor/${open.dataset.id}`;
   });
   root.addEventListener("dblclick",e=>{const d=e.target.closest(".day,.wday");if(d&&!e.target.closest("[data-id]"))create(d.dataset.day)});
   root.addEventListener("contextmenu",e=>{const el=e.target.closest("[data-id]");if(el){e.preventDefault();actions(store.post(el.dataset.id),{xy:{x:e.clientX,y:e.clientY}})}});
@@ -137,7 +149,9 @@ export function mountCenter(root){
     if(p.status==="published"){toast("Una publicación ya publicada no se puede mover");render();return}
     try{await store.patchPost(p.id,{scheduled_at:moveToDay(p.scheduled_at,new Date(d.dataset.day+"T12:00"))})}catch(err){toast(err.message,{kind:"err"})}
   });
+  root.addEventListener("keydown",e=>{const el=e.target.closest?.(".pic");if(el&&(e.key==="Enter"||e.key===" ")){e.preventDefault();location.hash=`#/editor/${el.dataset.id}`}});
   const off=store.on(render);render();
+  const ro=new ResizeObserver(()=>fit());ro.observe(root);
   if(!store.loaded&&!store.error)store.load();
-  return()=>off();
+  return()=>{ro.disconnect();off()};
 }

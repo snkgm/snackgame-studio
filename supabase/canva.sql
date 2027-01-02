@@ -7,3 +7,5 @@ insert into public.canva_auth(id) values(1) on conflict do nothing;
 create extension if not exists pg_cron;
 create extension if not exists pg_net;
 select cron.schedule('canva-sync','*/30 * * * *',$$select net.http_post(url:='https://rppsssqdcgrhbjcivsal.supabase.co/functions/v1/canva',headers:=jsonb_build_object('Content-Type','application/json','x-cron-key',(select cron_key from public.canva_auth where id=1)),body:='{"action":"sync"}'::jsonb,timeout_milliseconds:=5000)$$);
+-- La función «canva» lee y actualiza las listas y sus publicaciones.
+grant select,insert,update on public.campaigns,public.campaign_items,public.posts to service_role;

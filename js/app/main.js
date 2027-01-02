@@ -1,5 +1,5 @@
 import {store} from "./store.js?v=20261228d";
-import {mountCenter} from "../center/center.js?v=20261228d";
+import {mountCenter} from "../center/center.js?v=20270102a";
 import {mountSettings} from "../center/settings.js?v=20261228d";
 import {mountEditor} from "../editor/editorView.js?v=20261228d";
 import {mountTemplates} from "../center/templates.js?v=20261228d";
